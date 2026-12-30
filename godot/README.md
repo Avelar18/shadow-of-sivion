@@ -51,6 +51,10 @@ Copie o arquivo exportado para o diretório de dados do app como `shadow-of-sivi
 - Os personagens usam meshes procedurais de placeholder. Nenhum GLB Meshy foi gerado/importado.
 - Não há APK nem teste em aparelho físico. A exportação Web e o smoke test precisam passar no workflow antes de qualquer afirmação de build aprovado.
 
+## Protagonista Kael
+
+A direção visual do protagonista foi aprovada em 30/12/2026. O escopo prioritário agora é somente Kael: `docs/KAEL_CHARACTER_BRIEF.md` contém o briefing de modelagem, rig, animações e integração. O manifesto de assets também foi atualizado para refletir o conceito aprovado. A arte de referência é conceitual; o GLB final ainda precisa ser produzido e validado no Godot.
+
 ## Assets Meshy
 
 Ver `docs/MESHY_ASSET_MANIFEST.md`. Nunca armazene API keys no projeto, no cliente ou no histórico Git.
