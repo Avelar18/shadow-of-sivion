@@ -6,7 +6,11 @@ const MAX_SCALE:=1.0
 var elapsed:=0.0
 var samples:Array[float]=[]
 var tier:=1
+var initialized:=false
 var stable_time:=0.0
+func _ready()->void:
+	_apply_tier(tier)
+	initialized=true
 func _process(delta:float)->void:
 	elapsed+=delta
 	if elapsed<SAMPLE_INTERVAL:return
