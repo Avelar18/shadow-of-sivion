@@ -6,10 +6,11 @@ const LEGACY_PATH:="user://shadow-of-sivion-legacy.json"
 var player:KaelController
 var hud:GameHUD
 var save_timer:=0.0
+var hud_timer:=0.0
 var quest_index:=0
 var quest_names:=["Fale com Marta, a Vigia","Derrote os guardiões da estrada","Encontre a chave da cripta","Derrote Malachar"]
 func _ready()->void:
-	_setup_environment();_build_world();_spawn_player();_spawn_enemy_roster();hud=$HUD;_connect_hud();_try_import_legacy();_update_hud()
+	_setup_environment();_build_world();_spawn_player();_spawn_enemy_roster();hud=$HUD;_connect_hud();_load_current_save();_try_import_legacy();_update_hud()
 func _setup_environment()->void:
 	var e:=Environment.new();e.background_mode=Environment.BG_SKY
 	var sky:=Sky.new();var m:=ProceduralSkyMaterial.new();m.sky_top_color=Color(0.025,0.035,0.09);m.sky_horizon_color=Color(0.26,0.11,0.12);m.ground_bottom_color=Color(0.02,0.02,0.035);m.ground_horizon_color=Color(0.12,0.075,0.06);sky.sky_material=m;e.sky=sky
@@ -51,9 +52,9 @@ func _toggle_pause()->void:
 	get_tree().paused=not get_tree().paused;hud.show_notice("Jogo pausado" if get_tree().paused else "Retomando Valdris")
 func _process(delta:float)->void:
 	if get_tree().paused:return
-	save_timer+=delta
+	save_timer+=delta;hud_timer+=delta
 	if save_timer>=20:save_timer=0;save_checkpoint()
-	_update_hud()
+	if hud_timer>=0.2:hud_timer=0;_update_hud()
 func _update_hud()->void:
 	if not is_instance_valid(hud) or not is_instance_valid(player):return
 	var nearest:SivionEnemy=null;var nearest_distance:=99999.0
@@ -70,7 +71,20 @@ func save_checkpoint()->void:
 	var f:=FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if f==null:push_error("Falha ao gravar save: "+str(FileAccess.get_open_error()));return
 	f.store_string(JSON.stringify(data));f.close()
+func _load_current_save()->void:
+	if not FileAccess.file_exists(SAVE_PATH):return
+	var f:=FileAccess.open(SAVE_PATH,FileAccess.READ)
+	if f==null:return
+	var parsed:Variant=JSON.parse_string(f.get_as_text());f.close()
+	if typeof(parsed)!=TYPE_DICTIONARY:return
+	var d:Dictionary=parsed
+	if int(d.get("schema_version",0))!=2:return
+	player.position=Vector3(clampf(float(d.get("x",0)),-115,115),0.1,clampf(float(d.get("z",62)),-115,115))
+	player.level=maxi(1,int(d.get("level",1)));player.xp=maxi(0,int(d.get("xp",0)));player.gold=maxi(0,int(d.get("gold",0)));player.potions=maxi(0,int(d.get("potions",0)))
+	player.max_hp=maxf(1,float(d.get("maxHp",130)));player.hp=clampf(float(d.get("hp",player.max_hp)),1,player.max_hp);player.max_mana=maxf(1,float(d.get("maxMana",100)));player.mana=clampf(float(d.get("mana",player.max_mana)),0,player.max_mana)
+	player.kills=maxi(0,int(d.get("kills",0)));quest_index=clampi(int(d.get("quest",0)),0,4)
 func _try_import_legacy()->void:
+	if FileAccess.file_exists(SAVE_PATH):return
 	if not FileAccess.file_exists(LEGACY_PATH):return
 	var f:=FileAccess.open(LEGACY_PATH,FileAccess.READ)
 	if f==null:return
