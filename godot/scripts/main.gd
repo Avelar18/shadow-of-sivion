@@ -1,7 +1,5 @@
 extends Node3D
 const PLAYER_SCENE:PackedScene=preload("res://scenes/player.tscn")
-const ENEMY_SCRIPT=preload("res://scripts/enemy_controller.gd")
-const NPC_SCRIPT=preload("res://scripts/npc_controller.gd")
 const SAVE_PATH:="user://shadow-of-sivion-save.json"
 const LEGACY_PATH:="user://shadow-of-sivion-legacy.json"
 var player:KaelController
@@ -15,7 +13,8 @@ var opened_chests:Array=[]
 var current_save_loaded:=false
 var quest_names:=["Fale com Marta, a Vigia","Derrote os guardiões da estrada","Encontre a chave da cripta","Derrote Malachar"]
 func _ready()->void:
-	_setup_environment();_build_world();_spawn_player();_spawn_enemy_roster();_spawn_npcs();hud=$HUD;_connect_hud();_load_current_save();_try_import_legacy();_update_hud()
+	hud=$HUD
+	_setup_environment();_build_world();_spawn_player();_spawn_enemy_roster();_spawn_npcs();_connect_hud();_load_current_save();_try_import_legacy();_update_hud()
 func _setup_environment()->void:
 	var e:=Environment.new();e.background_mode=Environment.BG_SKY
 	var sky:=Sky.new();var m:=ProceduralSkyMaterial.new();m.sky_top_color=Color(0.025,0.035,0.09);m.sky_horizon_color=Color(0.26,0.11,0.12);m.ground_bottom_color=Color(0.02,0.02,0.035);m.ground_horizon_color=Color(0.12,0.075,0.06);sky.sky_material=m;e.sky=sky
@@ -56,8 +55,7 @@ func _spawn_enemy_roster()->void:
 		["cavaleiro","Cavaleiro Flamejante",260,20,3.6,2.2,80,82,36,7]
 	]
 	for r in roster:
-		var enemy:=CharacterBody3D.new()
-		enemy.set_script(ENEMY_SCRIPT)
+		var enemy:=SivionEnemy.new()
 		enemy.enemy_kind=r[0]
 		enemy.display_name=r[1]
 		enemy.max_hp=float(r[2])*(1.0+float(r[9]-1)*0.22)
@@ -89,9 +87,9 @@ func _on_boss_phase(phase:int)->void:
 	if is_instance_valid(hud):
 		hud.show_notice("Malachar entrou na fase %d!"%phase)
 func _spawn_npcs()->void:
-	var entries=[["Marta, a Vigia","vigia","Kael, a estrada ao norte foi tomada. Investigue a cripta e encontre a chave." ,Vector3(3.5,0.1,55)],["Ivar, o Mercador","mercador","Tenho poções para vender. Uma poção custa 18 moedas. Use o botão E para negociar.",Vector3(-9.5,43*0.0+0.1,43)],["Bruno, o Ferreiro","ferreiro","Sua lâmina precisa de cuidado. Ainda estou preparando a forja.",Vector3(9.5,0.1,43)],["Lia, a Alquimista","alquimista","As cinzas guardam energia. Volte se precisar de poções.",Vector3(-9.5,0.1,69)],["Tomé, o Taberneiro","taberneiro","Sente-se um pouco, exilado. A noite será longa.",Vector3(9.5,0.1,69)]]
+	var entries=[["Marta, a Vigia","vigia","Kael, a estrada ao norte foi tomada. Investigue a cripta e encontre a chave." ,Vector3(3.5,0.1,55)],["Ivar, o Mercador","mercador","Tenho poções para vender. Uma poção custa 18 moedas. Use o botão E para negociar.",Vector3(-9.5,0.1,43)],["Bruno, o Ferreiro","ferreiro","Sua lâmina precisa de cuidado. Ainda estou preparando a forja.",Vector3(9.5,0.1,43)],["Lia, a Alquimista","alquimista","As cinzas guardam energia. Volte se precisar de poções.",Vector3(-9.5,0.1,69)],["Tomé, o Taberneiro","taberneiro","Sente-se um pouco, exilado. A noite será longa.",Vector3(9.5,0.1,69)]]
 	for entry in entries:
-		var npc:=Node3D.new();npc.set_script(NPC_SCRIPT);npc.display_name=entry[0];npc.role=entry[1];npc.dialogue=entry[2];npc.position=entry[3];$WorldRoot.add_child(npc)
+		var npc:=SivionNPC.new();npc.display_name=entry[0];npc.role=entry[1];npc.dialogue=entry[2];npc.position=entry[3];$WorldRoot.add_child(npc)
 func _interact()->void:
 	var nearest:SivionNPC=null;var best:=3.8
 	for n in get_tree().get_nodes_in_group("npcs"):
@@ -121,6 +119,7 @@ func _on_stats_changed(hp:float,mhp:float,mana:float,mm:float)->void:hud.update_
 func _on_enemy_defeated(enemy:SivionEnemy,xp:int,gold:int)->void:
 	player.kills+=1;player.add_rewards(xp,gold);hud.show_notice("%s derrotado · +%d XP · +%d ouro"%[enemy.display_name,xp,gold])
 	if player.kills>=8 and quest_index<2:quest_index=2
+	if player.kills>=12 and quest_index<3:quest_index=3
 	if enemy.enemy_kind=="malachar":quest_index=4;hud.show_notice("Malachar caiu. O Coração de Cinzas é seu.")
 	_update_hud()
 func _toggle_pause()->void:
