@@ -1,77 +1,79 @@
 extends Node3D
-
-const SAVE_KEY := "shadow-of-sivion-save"
-const SAVE_SCHEMA_VERSION := 1
-const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
-
-var save_data: Dictionary = {}
-var player: KaelController
-
-func _ready() -> void:
-	_setup_environment()
-	_load_legacy_save()
-	_build_world_root()
-
-func _setup_environment() -> void:
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.035, 0.045, 0.10)
-	sky_material.sky_horizon_color = Color(0.28, 0.12, 0.12)
-	sky_material.ground_bottom_color = Color(0.025, 0.022, 0.03)
-	sky_material.ground_horizon_color = Color(0.12, 0.08, 0.07)
-	sky.sky_material = sky_material
-	environment.sky = sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.42, 0.38, 0.48)
-	environment.ambient_light_energy = 0.65
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	$WorldEnvironment.environment = environment
-
-func _load_legacy_save() -> void:
-	# Android não consegue ler o localStorage do navegador automaticamente.
-	# O payload legado será importado por arquivo/compartilhamento e validado.
-	save_data = {
-		"schema_version": SAVE_SCHEMA_VERSION,
-		"legacy_import_pending": true,
-		"legacy_key": SAVE_KEY
-	}
-
-func _build_world_root() -> void:
-	var floor_mesh := PlaneMesh.new()
-	floor_mesh.size = Vector2(100, 100)
-	var floor_body := StaticBody3D.new()
-	floor_body.name = "Ground"
-	floor_body.collision_layer = 1
-	floor_body.collision_mask = 1
-	var floor_shape := BoxShape3D.new()
-	floor_shape.size = Vector3(200, 1, 200)
-	var floor_collision := CollisionShape3D.new()
-	floor_collision.shape = floor_shape
-	floor_collision.position.y = -0.5
-	floor_body.add_child(floor_collision)
-	var floor := MeshInstance3D.new()
-	floor.mesh = floor_mesh
-	floor.position.y = -0.5
-	var floor_material := StandardMaterial3D.new()
-	floor_material.albedo_color = Color(0.12, 0.15, 0.12)
-	floor_material.roughness = 1.0
-	floor.material_override = floor_material
-	floor_body.add_child(floor)
-	$WorldRoot.add_child(floor_body)
-
-	player = PLAYER_SCENE.instantiate() as KaelController
-	player.position = Vector3(0, 0.1, 8)
-	$WorldRoot.add_child(player)
-
-func save_checkpoint() -> void:
-	if not save_data.has("schema_version"):
-		push_warning("Save ignorado: esquema inválido.")
-		return
-	var file := FileAccess.open("user://shadow-of-sivion-save.json", FileAccess.WRITE)
-	if file == null:
-		push_error("Não foi possível gravar o save.")
-		return
-	file.store_string(JSON.stringify(save_data))
-	file.close()
+const PLAYER_SCENE:PackedScene=preload("res://scenes/player.tscn")
+const ENEMY_SCRIPT=preload("res://scripts/enemy_controller.gd")
+const SAVE_PATH:="user://shadow-of-sivion-save.json"
+const LEGACY_PATH:="user://shadow-of-sivion-legacy.json"
+var player:KaelController
+var hud:GameHUD
+var save_timer:=0.0
+var quest_index:=0
+var quest_names:=["Fale com Marta, a Vigia","Derrote os guardiões da estrada","Encontre a chave da cripta","Derrote Malachar"]
+func _ready()->void:
+	_setup_environment();_build_world();_spawn_player();_spawn_enemy_roster();hud=$HUD;_connect_hud();_try_import_legacy();_update_hud()
+func _setup_environment()->void:
+	var e:=Environment.new();e.background_mode=Environment.BG_SKY
+	var sky:=Sky.new();var m:=ProceduralSkyMaterial.new();m.sky_top_color=Color(0.025,0.035,0.09);m.sky_horizon_color=Color(0.26,0.11,0.12);m.ground_bottom_color=Color(0.02,0.02,0.035);m.ground_horizon_color=Color(0.12,0.075,0.06);sky.sky_material=m;e.sky=sky
+	e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;e.ambient_light_color=Color(0.43,0.39,0.48);e.ambient_light_energy=0.7;e.tonemap_mode=Environment.TONE_MAPPER_FILMIC;e.fog_enabled=true;e.fog_light_color=Color(0.20,0.16,0.18);e.fog_density=0.008;$WorldEnvironment.environment=e
+func _build_world()->void:
+	var body:=StaticBody3D.new();var mesh:=PlaneMesh.new();mesh.size=Vector2(240,240);var ground:=MeshInstance3D.new();ground.mesh=mesh
+	var mat:=StandardMaterial3D.new();mat.albedo_color=Color(0.12,0.145,0.12);mat.roughness=1;ground.material_override=mat;body.add_child(ground)
+	var collision:=CollisionShape3D.new();var shape:=BoxShape3D.new();shape.size=Vector3(240,1,240);collision.shape=shape;collision.position.y=-0.5;body.add_child(collision);$WorldRoot.add_child(body)
+	for i in range(9):
+		var road:=MeshInstance3D.new();var slab:=BoxMesh.new();slab.size=Vector3(5.5,0.12,7);road.mesh=slab;road.position=Vector3(0,0.02,48-float(i)*8);var stone:=StandardMaterial3D.new();stone.albedo_color=Color(0.23,0.21,0.19);road.material_override=stone;$WorldRoot.add_child(road)
+	for i in range(8):
+		var pillar:=MeshInstance3D.new();var pm:=BoxMesh.new();pm.size=Vector3(1.3,5,1.3);pillar.mesh=pm;pillar.position=Vector3(sin(float(i)*0.8)*16,2.5,-48-cos(float(i)*0.8)*16);var sm:=StandardMaterial3D.new();sm.albedo_color=Color(0.22,0.20,0.22);pillar.material_override=sm;$WorldRoot.add_child(pillar)
+	var rng:=RandomNumberGenerator.new();rng.seed=90821
+	for i in range(100):
+		var x:=rng.randf_range(-100,100);var z:=rng.randf_range(-100,100)
+		if absf(x)<12 and z>10 and z<65:continue
+		var trunk:=MeshInstance3D.new();var tm:=CylinderMesh.new();tm.top_radius=0.22;tm.bottom_radius=0.38;tm.height=rng.randf_range(2.8,4.2);trunk.mesh=tm;trunk.position=Vector3(x,tm.height*0.5,z);var bark:=StandardMaterial3D.new();bark.albedo_color=Color(0.20,0.12,0.09);trunk.material_override=bark;$WorldRoot.add_child(trunk)
+		var crown:=MeshInstance3D.new();var cm:=SphereMesh.new();cm.radius=rng.randf_range(1.4,2.4);cm.height=cm.radius*1.8;crown.mesh=cm;crown.position=Vector3(x,tm.height+0.8,z);var leaves:=StandardMaterial3D.new();leaves.albedo_color=Color(0.12,0.19,0.15);crown.material_override=leaves;$WorldRoot.add_child(crown)
+func _spawn_player()->void:
+	player=PLAYER_SCENE.instantiate() as KaelController;player.position=Vector3(0,0.1,62);$WorldRoot.add_child(player);player.stats_changed.connect(_on_stats_changed);player.action_used.connect(func(msg:String):hud.show_notice(msg));player.player_died.connect(func():hud.show_notice("Kael caiu. Recarregue o último marco."))
+func _spawn_enemy_roster()->void:
+	var roster=[["cultista","Cultista do Eclipse",70,9,3.1,11.0,26,-12,-7,2],["esqueleto","Esqueleto de Valdris",95,12,3.4,1.9,30,12,-20,3],["lobo","Lobo das Cinzas",60,10,5.6,1.7,24,-34,8,2],["aranha","Aranha da Cripta",55,8,4.6,1.8,24,-44,-22,4],["golem","Golem de Pedra Negra",340,26,2.0,3.0,90,-66,-36,6],["espectro","Espectro Faminto",85,11,3.8,2.1,38,42,-16,5],["cavaleiro","Cavaleiro Caído",260,20,3.6,2.2,80,64,-42,7],["morcego","Morcego do Eclipse",42,7,6.2,1.6,18,38,28,3],["cultista","Cultista do Eclipse",70,9,3.1,11.0,26,20,-42,4],["esqueleto","Esqueleto de Valdris",95,12,3.4,1.9,30,-18,-36,4],["aranha","Aranha da Cripta",55,8,4.6,1.8,24,72,12,5],["lobo","Lobo das Cinzas",60,10,5.6,1.7,24,-72,26,4],["cavaleiro","Guardião da Cripta",260,20,3.6,2.2,120,0,-58,8],["malachar","Malachar, o Devorador",2400,30,3.3,3.4,600,0,-104,10]]
+	for r in roster:
+		var enemy:=CharacterBody3D.new();enemy.set_script(ENEMY_SCRIPT);enemy.enemy_kind=r[0];enemy.display_name=r[1];enemy.max_hp=float(r[2])*(1+float(r[9]-1)*0.22);enemy.damage=float(r[3])*(1+float(r[9]-1)*0.14);enemy.move_speed=float(r[4]);enemy.attack_range=float(r[5]);enemy.reward_xp=int(r[6]);enemy.reward_gold=6+int(r[9])*3;enemy.level=int(r[9]);enemy.is_boss=r[0]=="malachar";enemy.position=Vector3(float(r[7]),0.1,float(r[8]));enemy.player=player;enemy.defeated.connect(_on_enemy_defeated);$WorldRoot.add_child(enemy)
+func _connect_hud()->void:
+	hud.action_requested.connect(_on_action);hud.movement_changed.connect(player.set_move_input);hud.pause_requested.connect(_toggle_pause)
+func _on_action(name:String)->void:
+	match name:
+		"ATACAR":player.perform_attack()
+		"ESQUIVA":player.perform_dash()
+		"ESPECIAL":player.perform_special()
+		"POÇÃO":player.use_potion()
+func _on_stats_changed(hp:float,mhp:float,mana:float,mm:float)->void:hud.update_stats({"hp":hp,"max_hp":mhp,"mana":mana,"max_mana":mm})
+func _on_enemy_defeated(enemy:SivionEnemy,xp:int,gold:int)->void:
+	player.kills+=1;player.add_rewards(xp,gold);hud.show_notice("%s derrotado · +%d XP · +%d ouro"%[enemy.display_name,xp,gold])
+	if enemy.enemy_kind=="malachar":quest_index=4;hud.show_notice("Malachar caiu. O Coração de Cinzas é seu.")
+	_update_hud()
+func _toggle_pause()->void:
+	get_tree().paused=not get_tree().paused;hud.show_notice("Jogo pausado" if get_tree().paused else "Retomando Valdris")
+func _process(delta:float)->void:
+	if get_tree().paused:return
+	save_timer+=delta
+	if save_timer>=20:save_timer=0;save_checkpoint()
+	_update_hud()
+func _update_hud()->void:
+	if not is_instance_valid(hud) or not is_instance_valid(player):return
+	var nearest:SivionEnemy=null;var nearest_distance:=99999.0
+	for n in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(n):continue
+		var d:float=player.global_position.distance_to(n.global_position)
+		if d<nearest_distance:nearest=n;nearest_distance=d
+	var target:="nenhum"
+	if nearest!=null and nearest_distance<22:target=nearest.display_name+" · "+str(roundi(nearest.hp))+" HP"
+	hud.update_world({"target":target,"quest":quest_names[mini(quest_index,quest_names.size()-1)],"hint":"Norte · Cripta","distance":roundi(player.global_position.distance_to(Vector3(0,0,-58))),"gold":player.gold,"level":player.level})
+	hud.update_cooldowns(player.get_cooldowns());hud.update_stats({"hp":player.hp,"max_hp":player.max_hp,"mana":player.mana,"max_mana":player.max_mana})
+func save_checkpoint()->void:
+	var data:={"schema_version":2,"x":player.global_position.x,"z":player.global_position.z,"level":player.level,"xp":player.xp,"gold":player.gold,"potions":player.potions,"hp":player.hp,"maxHp":player.max_hp,"maxMana":player.max_mana,"mana":player.mana,"quest":quest_index,"kills":player.kills,"inventory":[],"equipped":{"arma":null,"armadura":null,"elmo":null},"chests":[],"ending":null}
+	var f:=FileAccess.open(SAVE_PATH,FileAccess.WRITE)
+	if f==null:push_error("Falha ao gravar save: "+str(FileAccess.get_open_error()));return
+	f.store_string(JSON.stringify(data));f.close()
+func _try_import_legacy()->void:
+	if not FileAccess.file_exists(LEGACY_PATH):return
+	var f:=FileAccess.open(LEGACY_PATH,FileAccess.READ)
+	if f==null:return
+	var result:=LegacySaveImporter.parse_legacy_envelope(f.get_as_text());f.close()
+	if not result.ok:hud.show_notice("Save antigo inválido: "+str(result.error));return
+	var d:Dictionary=result.data;player.position=Vector3(float(d.x),0.1,float(d.z));player.level=int(d.level);player.xp=int(d.xp);player.gold=int(d.gold);player.potions=int(d.potions);player.hp=float(d.hp);player.max_hp=float(d.maxHp);player.max_mana=float(d.maxMana);player.mana=float(d.get("mana",player.max_mana));quest_index=int(d.quest);player.kills=int(d.kills);save_checkpoint();hud.show_notice("Save legado importado com sucesso.")
