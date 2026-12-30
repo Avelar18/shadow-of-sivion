@@ -37,3 +37,25 @@
 ## Meshy
 
 A geração de personagens deve partir de referência visual consistente e prompts por personagem. Humanoides precisam de pose T/A para rigging; quadrúpedes usam pipeline próprio. Gerar GLB texturizado, validar orientação/escala, reduzir polígonos, criar LODs e revisar pesos de skinning antes de importar. Não armazenar chave de API no jogo, no Git ou em arquivos versionados.
+
+
+## Matriz gráfica: qualidade visual x Android
+
+O renderer Mobile foi escolhido para priorizar Android, mas não oferece todos os efeitos do Forward+. Não devemos prometer SSAO, SSR, volumetric fog ou subsurface scattering nativos nesse perfil. A documentação do Godot confirma que esses recursos variam por renderer.
+
+| Técnica solicitada | Estratégia no perfil Android Mobile |
+|---|---|
+| Ruído procedural | Shader de terreno/material com custo por distância e nível de detalhe |
+| Normal maps | Mapas normais baked/importados, compressão e resolução por classe de asset |
+| Roughness maps | ORM empacotado e materiais compartilhados |
+| Oclusão de ambiente | AO baked em textura + LightmapGI onde fizer sentido; sem SSAO nativo no Mobile |
+| Céu HDRI | PanoramaSkyMaterial / panorama HDR convertido para recurso leve e filtrado |
+| Sombras suaves | Sombras direcionais com distância curta, atlas controlado e sombras baked em cenário estático |
+| Reflexo planar | ReflectionProbe para ambientes e plano de água com render target reduzido/customizado quando o custo permitir; SSR não está disponível no Mobile |
+| Dispersão de luz | Shader de backlight/rim fake em pele, folhas e tecidos; SSS nativo não disponível no Mobile |
+| Partículas | GPUParticles3D com limites por tier e pooling para efeitos de combate |
+| Luz volumétrica | Fog de altura + meshes de light shafts e partículas locais; Volumetric Fog nativo é exclusivo do Forward+ |
+| Motion blur | Efeito customizado curto e opcional no dash; desligado em aparelhos lentos |
+| Correção de cor fílmica | Tonemapping filmic e ajustes leves de contraste/saturação, sem grain |
+
+O perfil de alta qualidade pode ser estudado separadamente com Forward+, mas não será o padrão Android. A prioridade é imagem nítida, legível e estável, não ativar efeitos caros apenas para marcar uma lista.
