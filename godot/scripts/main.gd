@@ -122,7 +122,7 @@ func _interact()->void:
 			inventory.append(data.duplicate(true))
 			if str(data.get("slot","")) in ["arma","armadura","elmo"]:_equip_item(data)
 		hud.show_notice("Coletado: "+str(data.get("name","Item")))
-		nearest_loot.queue_free();_update_hud();return
+		nearest_loot.queue_free();save_checkpoint();_update_hud();return
 	var nearest_chest:SivionChest=null;var chest_distance:=3.8
 	for item in get_tree().get_nodes_in_group("chests"):
 		if not is_instance_valid(item) or not item is SivionChest:continue
@@ -133,7 +133,7 @@ func _interact()->void:
 		opened_chests.append(nearest_chest.chest_id)
 		var reward:Dictionary={"name":"Chave da Cripta" if nearest_chest.chest_id=="chest_crypt_01" else "Relíquia de Valdris","type":"equipment","slot":"arma" if nearest_chest.chest_id=="chest_road_01" else "elmo","damage":12.0 if nearest_chest.chest_id=="chest_road_01" else 0.0,"defense":8.0 if nearest_chest.chest_id!="chest_road_01" else 0.0}
 		if nearest_chest.chest_id=="chest_crypt_01":reward={"name":"Chave da Cripta","type":"quest","slot":"quest","damage":0.0,"defense":0.0};quest_index=3
-		_spawn_loot(nearest_chest.global_position+Vector3(0,0.7,0),reward);hud.show_notice("Baú aberto. Um item apareceu.");_update_hud();return
+		_spawn_loot(nearest_chest.global_position+Vector3(0,0.7,0),reward);hud.show_notice("Baú aberto. Um item apareceu.");save_checkpoint();_update_hud();return
 	var nearest:SivionNPC=null;var best:=3.8
 	for n in get_tree().get_nodes_in_group("npcs"):
 		if not is_instance_valid(n):continue
@@ -148,7 +148,7 @@ func _interact()->void:
 		else:hud.show_notice("Ivar: faltam moedas. Uma poção custa 18.")
 	else:hud.show_notice(nearest.display_name+": "+nearest.dialogue)
 	if nearest.role=="vigia" and quest_index==0:quest_index=1
-	_update_hud()
+	save_checkpoint();_update_hud()
 func _connect_hud()->void:
 	hud.action_requested.connect(_on_action);hud.movement_changed.connect(player.set_move_input);hud.pause_requested.connect(_toggle_pause)
 func _on_action(name:String)->void:
@@ -163,6 +163,7 @@ func _on_enemy_defeated(enemy:SivionEnemy,xp:int,gold:int)->void:
 	player.kills+=1;player.add_rewards(xp,gold);hud.show_notice("%s derrotado · +%d XP · +%d ouro"%[enemy.display_name,xp,gold])
 	if player.kills>=8 and quest_index<2:quest_index=2
 	if player.kills>=12 and quest_index<3:quest_index=3
+	save_checkpoint()
 	if enemy.enemy_kind=="malachar":quest_index=4;hud.show_notice("Malachar caiu. O Coração de Cinzas é seu.")
 	var loot_roll:=randi_range(0,99)
 	if loot_roll<25:_spawn_loot(enemy.global_position,{"name":"Fragmento de Cinzas","type":"equipment","slot":"arma","damage":randi_range(3,8),"defense":0})
@@ -171,6 +172,9 @@ func _on_enemy_defeated(enemy:SivionEnemy,xp:int,gold:int)->void:
 	_update_hud()
 func _toggle_pause()->void:
 	get_tree().paused=not get_tree().paused;hud.show_notice("Jogo pausado" if get_tree().paused else "Retomando Valdris")
+func _notification(what:int)->void:
+	if what==NOTIFICATION_WM_CLOSE_REQUEST or what==NOTIFICATION_APPLICATION_PAUSED:
+		if is_instance_valid(player):save_checkpoint()
 func _process(delta:float)->void:
 	if get_tree().paused:return
 	save_timer+=delta;hud_timer+=delta
