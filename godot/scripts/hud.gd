@@ -14,7 +14,9 @@ var notice_label:Label
 var notice_timer:Timer
 var cooldown_buttons:Dictionary={}
 var joystick:MobileJoystick
-func _ready()->void:_build()
+func _ready()->void:
+	process_mode=Node.PROCESS_MODE_ALWAYS
+	_build()
 func _build()->void:
 	var root:=Control.new();root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);root.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(root)
 	var top:=VBoxContainer.new();top.anchor_left=1;top.anchor_right=1;top.offset_left=-245;top.offset_right=-10;top.offset_top=10;top.offset_bottom=250;top.add_theme_constant_override("separation",4);root.add_child(top)
