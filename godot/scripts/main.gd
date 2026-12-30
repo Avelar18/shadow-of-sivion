@@ -140,7 +140,7 @@ func _update_hud()->void:
 	var target:="nenhum"
 	if nearest!=null and nearest_distance<22:
 		target=nearest.display_name+" · "+str(roundi(nearest.hp))+" HP"
-		if not nearest.elite_affix.is_empty():target=nearest.elite_affix+" · "+target"
+		if not nearest.elite_affix.is_empty():target=nearest.elite_affix+" · "+target
 	var enemy_positions:Array[Vector2]=[]
 	for enemy_node in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(enemy_node):enemy_positions.append(Vector2(enemy_node.global_position.x,enemy_node.global_position.z))
