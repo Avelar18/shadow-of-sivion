@@ -93,7 +93,8 @@ func _spawn_chests()->void:
 		var chest:=SivionChest.new();chest.chest_id=entry[0];chest.position=entry[1];$WorldRoot.add_child(chest)
 func _restore_opened_chests()->void:
 	for n in get_tree().get_nodes_in_group("chests"):
-		if n is SivionChest and opened_chests.has(n.chest_id):n.opened=true
+		if n is SivionChest and opened_chests.has(n.chest_id):
+			n.set_opened(true)
 func _spawn_loot(position:Vector3,data:Dictionary)->void:
 	var drop:=SivionLoot.new();drop.item_data=data.duplicate(true);drop.position=position+Vector3(0,0.1,0);$WorldRoot.add_child(drop)
 func _apply_equipment_stats()->void:
@@ -150,7 +151,7 @@ func _interact()->void:
 	if nearest.role=="vigia" and quest_index==0:quest_index=1
 	save_checkpoint();_update_hud()
 func _connect_hud()->void:
-	hud.action_requested.connect(_on_action);hud.movement_changed.connect(player.set_move_input);hud.pause_requested.connect(_toggle_pause)
+	hud.action_requested.connect(_on_action);hud.movement_changed.connect(player.set_move_input);hud.pause_requested.connect(_toggle_pause);hud.respawn_requested.connect(_respawn_player);player.player_died.connect(_on_player_died)
 func _on_action(name:String)->void:
 	match name:
 		"ATACAR":player.perform_attack()
@@ -160,21 +161,40 @@ func _on_action(name:String)->void:
 		"INTERAGIR":_interact()
 func _on_stats_changed(hp:float,mhp:float,mana:float,mm:float)->void:hud.update_stats({"hp":hp,"max_hp":mhp,"mana":mana,"max_mana":mm})
 func _on_enemy_defeated(enemy:SivionEnemy,xp:int,gold:int)->void:
-	player.kills+=1;player.add_rewards(xp,gold);hud.show_notice("%s derrotado · +%d XP · +%d ouro"%[enemy.display_name,xp,gold])
+	player.kills+=1
+	player.add_rewards(xp,gold)
+	hud.show_notice("%s derrotado · +%d XP · +%d ouro"%[enemy.display_name,xp,gold])
 	if player.kills>=8 and quest_index<2:quest_index=2
-	if player.kills>=12 and quest_index<3:quest_index=3
+	var drop_position:=enemy.global_position
+	if enemy.enemy_kind=="malachar":
+		quest_index=4
+		hud.show_notice("Malachar caiu. O Coração de Cinzas é seu.")
+	else:
+		var loot_roll:=randi_range(0,99)
+		if loot_roll<25:_spawn_loot(drop_position,{"name":"Fragmento de Cinzas","type":"equipment","slot":"arma","damage":randi_range(3,8),"defense":0})
+		elif loot_roll<48:_spawn_loot(drop_position,{"name":"Selo de Valdris","type":"equipment","slot":"armadura","damage":0,"defense":randi_range(2,6)})
+		elif loot_roll<78:_spawn_loot(drop_position,{"name":"Ouro","type":"gold","amount":randi_range(8,22)})
 	save_checkpoint()
-	if enemy.enemy_kind=="malachar":quest_index=4;hud.show_notice("Malachar caiu. O Coração de Cinzas é seu.")
-	var loot_roll:=randi_range(0,99)
-	if loot_roll<25:_spawn_loot(enemy.global_position,{"name":"Fragmento de Cinzas","type":"equipment","slot":"arma","damage":randi_range(3,8),"defense":0})
-	elif loot_roll<48:_spawn_loot(enemy.global_position,{"name":"Selo de Valdris","type":"equipment","slot":"armadura","damage":0,"defense":randi_range(2,6)})
-	elif loot_roll<78:_spawn_loot(enemy.global_position,{"name":"Ouro","type":"gold","amount":randi_range(8,22)})
 	_update_hud()
+func _on_player_died()->void:
+	get_tree().paused=true
+	hud.show_death()
 func _toggle_pause()->void:
 	get_tree().paused=not get_tree().paused;hud.show_notice("Jogo pausado" if get_tree().paused else "Retomando Valdris")
 func _notification(what:int)->void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST or what==NOTIFICATION_APPLICATION_PAUSED:
 		if is_instance_valid(player):save_checkpoint()
+func _respawn_player()->void:
+	get_tree().paused=false
+	player.player_dead=false
+	player.hp=player.max_hp
+	player.mana=player.max_mana
+	player.velocity=Vector3.ZERO
+	player.position=Vector3(0,0.1,62)
+	player.stats_changed.emit(player.hp,player.max_hp,player.mana,player.max_mana)
+	hud.hide_death()
+	hud.show_notice("Kael retornou ao último marco.")
+	save_checkpoint()
 func _process(delta:float)->void:
 	if get_tree().paused:return
 	save_timer+=delta;hud_timer+=delta
@@ -204,18 +224,34 @@ func save_checkpoint()->void:
 func _load_current_save()->void:
 	if not FileAccess.file_exists(SAVE_PATH):return
 	var f:=FileAccess.open(SAVE_PATH,FileAccess.READ)
-	if f==null:return
-	var parsed:Variant=JSON.parse_string(f.get_as_text());f.close()
-	if typeof(parsed)!=TYPE_DICTIONARY:return
+	if f==null:
+		push_warning("Não foi possível abrir o save nativo.")
+		return
+	var parsed:Variant=JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(parsed)!=TYPE_DICTIONARY:
+		push_warning("Save nativo não contém um objeto JSON.")
+		return
 	var d:Dictionary=parsed
-	if int(d.get("schema_version",0))!=2:return
-	player.position=Vector3(clampf(float(d.get("x",0)),-115,115),0.1,clampf(float(d.get("z",62)),-115,115))
-	player.level=maxi(1,int(d.get("level",1)));player.xp=maxi(0,int(d.get("xp",0)));player.gold=maxi(0,int(d.get("gold",0)));player.potions=maxi(0,int(d.get("potions",0)))
-	player.max_hp=maxf(1,float(d.get("maxHp",130)));player.hp=clampf(float(d.get("hp",player.max_hp)),1,player.max_hp);player.max_mana=maxf(1,float(d.get("maxMana",100)));player.mana=clampf(float(d.get("mana",player.max_mana)),0,player.max_mana)
+	if int(d.get("schema_version",0))!=2:
+		push_warning("Versão de save nativo não suportada.")
+		return
 	var validation:=LegacySaveImporter.validate_payload(d)
-	if not validation.get("ok",false):push_warning("Save nativo inválido: "+str(validation.get("error","erro desconhecido")));return
+	if not validation.get("ok",false):
+		push_warning("Save nativo inválido: "+str(validation.get("error","erro desconhecido")))
+		return
 	d=validation.data
-	player.kills=maxi(0,int(d.get("kills",0)));quest_index=clampi(int(d.get("quest",0)),0,4);inventory=d.get("inventory",[]).duplicate(true);equipped=d.get("equipped",equipped).duplicate(true);opened_chests=d.get("chests",[]).duplicate(true);_apply_equipment_stats();current_save_loaded=true
+	player.position=Vector3(float(d.x),0.1,float(d.z))
+	player.level=int(d.level);player.xp=int(d.xp);player.gold=int(d.gold);player.potions=int(d.potions)
+	player.max_hp=float(d.maxHp);player.hp=float(d.hp);player.max_mana=float(d.maxMana);player.mana=float(d.mana)
+	player.kills=int(d.kills)
+	quest_index=int(d.quest)
+	inventory=d.inventory.duplicate(true)
+	equipped=d.equipped.duplicate(true)
+	opened_chests=d.chests.duplicate(true)
+	_apply_equipment_stats()
+	current_save_loaded=true
+	player.stats_changed.emit(player.hp,player.max_hp,player.mana,player.max_mana)
 func _try_import_legacy()->void:
 	if current_save_loaded:return
 	if not FileAccess.file_exists(LEGACY_PATH):return
