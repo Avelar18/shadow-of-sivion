@@ -9,7 +9,7 @@ A versão WebGL original permanece na raiz e na branch `main`. Esta branch cont�
 - Câmera de terceira pessoa, órbita por toque/arrasto e zoom por pinça.
 - HUD mobile com joystick, ações e cooldowns, orbes de vida/energia, alvo, missão, distância e avisos temporários.
 - Mundo procedural inicial com estrada, ruínas, árvores e colisão de solo.
-- Oito famílias de inimigos, elites com afixos e Malachar com três fases.
+- Oito famílias de inimigos, elites com afixos, ataques com aviso visual e Malachar com três fases.
 - NPCs, diálogos contextuais, interação e compra de poções.
 - Minimap desenhado com jogador, inimigos e marcador do objetivo.
 - Três baús persistentes, loot aleatório, coleta, ouro, armas, armaduras e bônus aplicados ao dano/defesa.
