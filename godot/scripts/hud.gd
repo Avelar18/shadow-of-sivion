@@ -31,9 +31,9 @@ func _build()->void:
 	notice_label=_label("");notice_label.anchor_top=0.42;notice_label.offset_left=12;notice_label.offset_top=0;notice_label.offset_right=290;notice_label.offset_bottom=48;notice_label.add_theme_color_override("font_color",Color(1,0.82,0.48));notice_label.add_theme_font_size_override("font_size",15);root.add_child(notice_label)
 	notice_timer=Timer.new();notice_timer.one_shot=true;notice_timer.timeout.connect(func():notice_label.text="");add_child(notice_timer)
 	hp_label=_orb(root,"VIDA",false,Color(0.68,0.08,0.06));mana_label=_orb(root,"ENERGIA",true,Color(0.25,0.16,0.68))
-	joystick=MobileJoystick.new();joystick.anchor_top=1;joystick.anchor_bottom=1;joystick.offset_left=10;joystick.offset_top=-154;joystick.offset_right=150;joystick.offset_bottom=-10;joystick.moved.connect(func(v):movement_changed.emit(v));root.add_child(joystick)
-	var actions:=Control.new();actions.anchor_left=1;actions.anchor_top=1;actions.anchor_right=1;actions.anchor_bottom=1;actions.offset_left=-275;actions.offset_top=-205;actions.offset_right=-8;actions.offset_bottom=-8;root.add_child(actions)
-	_add_action(actions,"POÇÃO",Vector2(0,95),58);_add_action(actions,"ESQUIVA",Vector2(68,35),66);_add_action(actions,"ESPECIAL",Vector2(138,75),72);_add_action(actions,"ATACAR",Vector2(170,0),88)
+	joystick=MobileJoystick.new();joystick.anchor_top=1;joystick.anchor_bottom=1;joystick.offset_left=92;joystick.offset_top=-130;joystick.offset_right=196;joystick.offset_bottom=-26;joystick.moved.connect(func(v):movement_changed.emit(v));root.add_child(joystick)
+	var actions:=Control.new();actions.anchor_left=1;actions.anchor_top=1;actions.anchor_right=1;actions.anchor_bottom=1;actions.offset_left=-220;actions.offset_top=-215;actions.offset_right=-8;actions.offset_bottom=-90;root.add_child(actions)
+	_add_action(actions,"POÇÃO",Vector2(0,65),52);_add_action(actions,"ESQUIVA",Vector2(50,18),58);_add_action(actions,"ESPECIAL",Vector2(104,55),60);_add_action(actions,"ATACAR",Vector2(142,0),72)
 	var pause:=Button.new();pause.text="Ⅱ";pause.position=Vector2(10,54);pause.size=Vector2(42,42);pause.pressed.connect(func():pause_requested.emit());root.add_child(pause)
 func _panel()->PanelContainer:
 	var p:=PanelContainer.new();var s:=StyleBoxFlat.new();s.bg_color=Color(0.045,0.055,0.08,0.88);s.border_color=Color(0.78,0.62,0.32,0.8);s.set_border_width_all(2);s.set_corner_radius_all(9);p.add_theme_stylebox_override("panel",s);return p
