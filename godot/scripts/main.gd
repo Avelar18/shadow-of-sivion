@@ -45,11 +45,13 @@ func _spawn_npcs()->void:
 	for entry in entries:
 		var npc:=Node3D.new();npc.set_script(NPC_SCRIPT);npc.display_name=entry[0];npc.role=entry[1];npc.dialogue=entry[2];npc.position=entry[3];$WorldRoot.add_child(npc)
 func _interact()->void:
-	var nearest:Node3D=null;var best:=3.8
+	var nearest:SivionNPC=null;var best:=3.8
 	for n in get_tree().get_nodes_in_group("npcs"):
 		if not is_instance_valid(n):continue
-		var d:float=player.global_position.distance_to(n.global_position)
-		if d<best:best=d;nearest=n
+		var candidate:=n as SivionNPC
+		if candidate==null:continue
+		var d:float=player.global_position.distance_to(candidate.global_position)
+		if d<best:best=d;nearest=candidate
 	if nearest==null:hud.show_notice("Nada para interagir por perto.");return
 	if nearest.role=="mercador":
 		if player.gold>=18:
@@ -89,7 +91,10 @@ func _update_hud()->void:
 		if d<nearest_distance:nearest=n;nearest_distance=d
 	var target:="nenhum"
 	if nearest!=null and nearest_distance<22:target=nearest.display_name+" · "+str(roundi(nearest.hp))+" HP"
-	hud.update_world({"target":target,"quest":quest_names[mini(quest_index,quest_names.size()-1)],"hint":"Norte · Cripta","distance":roundi(player.global_position.distance_to(Vector3(0,0,-58))),"gold":player.gold,"level":player.level})
+	var enemy_positions:Array[Vector2]=[]
+	for enemy_node in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy_node):enemy_positions.append(Vector2(enemy_node.global_position.x,enemy_node.global_position.z))
+	hud.update_world({"target":target,"quest":quest_names[mini(quest_index,quest_names.size()-1)],"hint":"Norte · Cripta","distance":roundi(player.global_position.distance_to(Vector3(0,0,-58))),"gold":player.gold,"level":player.level,"player_pos":Vector2(player.global_position.x,player.global_position.z),"enemy_positions":enemy_positions,"quest_pos":Vector2(0,-58)})
 	hud.update_cooldowns(player.get_cooldowns());hud.update_stats({"hp":player.hp,"max_hp":player.max_hp,"mana":player.mana,"max_mana":player.max_mana})
 func save_checkpoint()->void:
 	var data:={"schema_version":2,"x":player.global_position.x,"z":player.global_position.z,"level":player.level,"xp":player.xp,"gold":player.gold,"potions":player.potions,"hp":player.hp,"maxHp":player.max_hp,"maxMana":player.max_mana,"mana":player.mana,"quest":quest_index,"kills":player.kills,"inventory":inventory,"equipped":equipped,"chests":opened_chests,"ending":null}
