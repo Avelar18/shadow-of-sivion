@@ -15,8 +15,17 @@ Target: original dark-fantasy assets for Godot 4 Mobile. No borrowed game assets
 
 ## Character prompts
 
-### Kael (hero)
-"Original dark fantasy exiled knight, athletic adult male proportions, weathered layered steel plate armor over dark leather and charcoal cloth, deep burgundy half-cape, warm aged-gold trim, practical longsword and separate kite shield, grounded medieval craftsmanship, distinctive angular helmet-free face and tied-back dark hair, full body neutral T-pose, clean topology, game-ready PBR, realistic stylized high detail, isolated asset, facing +Z, no base, no text."
+### Kael (hero) | APPROVED VISUAL DIRECTION 2026-12-30
+"Original dark-fantasy action RPG protagonist, adult athletic male warrior, shoulder-length messy dark brown/black hair, short rugged beard, intense angular face, no helmet. Layered near-black weathered steel armor over charcoal leather and cloth, engraved aged-bronze/gold trim and a round ornate clasp at the upper chest. Deep crimson/burgundy torn half-cloak/scarf draped around the shoulders and trailing behind, visibly frayed hem. Dark gloves, segmented armored forearms, reinforced greaves and worn leather boots. A practical long steel sword with a restrained engraved crossguard, separate from the body and attachable to a hand socket. Realistic grounded medieval craftsmanship, high-detail PBR materials with scratches, edge wear, dark steel, matte leather and textured cloth. Preserve the recognizable silhouette: dark armor + vivid red cape + long dark hair. Full body neutral T-pose, feet flat, arms clear of torso, clean game-ready topology, facing glTF +Z, no base, no text, no extra weapons, no shield unless separately requested."
+
+**Approved concept constraints**
+- Use the approved Kael concept sheet as the visual target, not a generic knight.
+- No helmet; face and hair must remain visible and recognizable.
+- Red cape/scarf is a primary silhouette feature and must be modeled as cloth geometry with a separate material.
+- Keep sword as a separate skinned/attachable prop; do not fuse it into the hand mesh.
+- Generate one hero asset only in this pass. Do not spend time or credits on other characters until Kael is reviewed.
+- Deliver a rigged GLB with humanoid skeleton and at minimum idle, walk/run, attack, dodge and hit/death animation clips; if generation cannot provide all clips, deliver the rigged GLB and create the missing clips in Blender/Godot.
+- Keep the hero within the existing 25k–35k triangle mobile target; provide 1K PBR textures and LODs.
 
 ### Marta, the Watcher
 "Original female frontier captain of a ruined kingdom, capable athletic build, olive-green leather and practical mail, short weatherproof cloak, subtle brass insignia, alert face, functional boots and gloves, full body neutral T-pose, game-ready PBR, facing +Z, no weapon, no base, no text."
