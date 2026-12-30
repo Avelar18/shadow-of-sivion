@@ -8,6 +8,9 @@ var hud:GameHUD
 var save_timer:=0.0
 var hud_timer:=0.0
 var quest_index:=0
+var inventory:Array=[]
+var equipped:Dictionary={"arma":null,"armadura":null,"elmo":null}
+var opened_chests:Array=[]
 var quest_names:=["Fale com Marta, a Vigia","Derrote os guardiões da estrada","Encontre a chave da cripta","Derrote Malachar"]
 func _ready()->void:
 	_setup_environment();_build_world();_spawn_player();_spawn_enemy_roster();hud=$HUD;_connect_hud();_load_current_save();_try_import_legacy();_update_hud()
@@ -67,7 +70,7 @@ func _update_hud()->void:
 	hud.update_world({"target":target,"quest":quest_names[mini(quest_index,quest_names.size()-1)],"hint":"Norte · Cripta","distance":roundi(player.global_position.distance_to(Vector3(0,0,-58))),"gold":player.gold,"level":player.level})
 	hud.update_cooldowns(player.get_cooldowns());hud.update_stats({"hp":player.hp,"max_hp":player.max_hp,"mana":player.mana,"max_mana":player.max_mana})
 func save_checkpoint()->void:
-	var data:={"schema_version":2,"x":player.global_position.x,"z":player.global_position.z,"level":player.level,"xp":player.xp,"gold":player.gold,"potions":player.potions,"hp":player.hp,"maxHp":player.max_hp,"maxMana":player.max_mana,"mana":player.mana,"quest":quest_index,"kills":player.kills,"inventory":[],"equipped":{"arma":null,"armadura":null,"elmo":null},"chests":[],"ending":null}
+	var data:={"schema_version":2,"x":player.global_position.x,"z":player.global_position.z,"level":player.level,"xp":player.xp,"gold":player.gold,"potions":player.potions,"hp":player.hp,"maxHp":player.max_hp,"maxMana":player.max_mana,"mana":player.mana,"quest":quest_index,"kills":player.kills,"inventory":inventory,"equipped":equipped,"chests":opened_chests,"ending":null}
 	var f:=FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if f==null:push_error("Falha ao gravar save: "+str(FileAccess.get_open_error()));return
 	f.store_string(JSON.stringify(data));f.close()
@@ -82,7 +85,7 @@ func _load_current_save()->void:
 	player.position=Vector3(clampf(float(d.get("x",0)),-115,115),0.1,clampf(float(d.get("z",62)),-115,115))
 	player.level=maxi(1,int(d.get("level",1)));player.xp=maxi(0,int(d.get("xp",0)));player.gold=maxi(0,int(d.get("gold",0)));player.potions=maxi(0,int(d.get("potions",0)))
 	player.max_hp=maxf(1,float(d.get("maxHp",130)));player.hp=clampf(float(d.get("hp",player.max_hp)),1,player.max_hp);player.max_mana=maxf(1,float(d.get("maxMana",100)));player.mana=clampf(float(d.get("mana",player.max_mana)),0,player.max_mana)
-	player.kills=maxi(0,int(d.get("kills",0)));quest_index=clampi(int(d.get("quest",0)),0,4)
+	player.kills=maxi(0,int(d.get("kills",0)));quest_index=clampi(int(d.get("quest",0)),0,4);inventory=d.get("inventory",[]).duplicate(true);equipped=d.get("equipped",equipped).duplicate(true);opened_chests=d.get("chests",[]).duplicate(true)
 func _try_import_legacy()->void:
 	if FileAccess.file_exists(SAVE_PATH):return
 	if not FileAccess.file_exists(LEGACY_PATH):return
@@ -90,4 +93,4 @@ func _try_import_legacy()->void:
 	if f==null:return
 	var result:=LegacySaveImporter.parse_legacy_envelope(f.get_as_text());f.close()
 	if not result.ok:hud.show_notice("Save antigo inválido: "+str(result.error));return
-	var d:Dictionary=result.data;player.position=Vector3(float(d.x),0.1,float(d.z));player.level=int(d.level);player.xp=int(d.xp);player.gold=int(d.gold);player.potions=int(d.potions);player.hp=float(d.hp);player.max_hp=float(d.maxHp);player.max_mana=float(d.maxMana);player.mana=float(d.get("mana",player.max_mana));quest_index=int(d.quest);player.kills=int(d.kills);save_checkpoint();hud.show_notice("Save legado importado com sucesso.")
+	var d:Dictionary=result.data;player.position=Vector3(float(d.x),0.1,float(d.z));player.level=int(d.level);player.xp=int(d.xp);player.gold=int(d.gold);player.potions=int(d.potions);player.hp=float(d.hp);player.max_hp=float(d.maxHp);player.max_mana=float(d.maxMana);player.mana=float(d.get("mana",player.max_mana));quest_index=int(d.quest);player.kills=int(d.kills);inventory=d.inventory.duplicate(true);equipped=d.equipped.duplicate(true);opened_chests=d.chests.duplicate(true);save_checkpoint();hud.show_notice("Save legado importado com sucesso.")
