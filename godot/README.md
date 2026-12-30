@@ -2,17 +2,22 @@
 
 A versão WebGL original permanece na raiz e na branch `main`. Esta branch contém a migração nativa em `godot/`.
 
-## Implementado nesta etapa
+## Implementado
 
-- Projeto Godot 4 com renderer Mobile e escala 3D adaptativa por amostras de FPS com histerese.
-- Kael: movimento relativo à câmera, ataque em combo, esquiva com invulnerabilidade curta, especial em área, poções, vida, energia, XP, ouro e evolução.
-- Câmera de terceira pessoa com órbita por arrasto/toque e zoom por gesto.
-- HUD mobile: joystick virtual, quatro botões de ação, cooldowns, orbes de vida/energia, alvo próximo, missão/distância e aviso único temporário.
-- Cenário procedural inicial com estrada, ruínas, vegetação e colisão de solo.
-- Oito famílias de inimigos, dois elites com afixos, perseguição/ataque, recompensas e Malachar com três fases de combate.
-- NPCs básicos, diálogos contextuais, interação por toque/tecla e compra de poções com Ivar.
-- Minimap desenhado com posição do jogador, inimigos próximos e marcador do objetivo.
-- Save nativo versionado e importador do envelope JSON da versão WebGL. O payload legado mantém inventário, equipamentos e baús no novo save.
+- Godot 4.4 com renderer Mobile e escala 3D adaptativa.
+- Kael com movimentação relativa à câmera, combo, esquiva, habilidade especial, poções, vida, energia, XP, ouro e níveis.
+- Câmera de terceira pessoa, órbita por toque/arrasto e zoom por pinça.
+- HUD mobile com joystick, ações e cooldowns, orbes de vida/energia, alvo, missão, distância e avisos temporários.
+- Mundo procedural inicial com estrada, ruínas, árvores e colisão de solo.
+- Oito famílias de inimigos, elites com afixos e Malachar com três fases.
+- NPCs, diálogos contextuais, interação e compra de poções.
+- Minimap desenhado com jogador, inimigos e marcador do objetivo.
+- Três baús persistentes, loot aleatório, coleta, ouro, armas, armaduras e bônus aplicados ao dano/defesa.
+- Save nativo versionado e importador validado do envelope JSON WebGL, mantendo inventário, equipamentos e baús.
+
+## Preview Web
+
+O workflow GitHub Actions valida os scripts, inicia a cena em modo headless e exporta o preset Web. Em push na branch de migração, tenta publicar a versão em GitHub Pages. O link público só deve ser considerado disponível quando a etapa **Deploy live preview** terminar com sucesso. O artefato ZIP também fica disponível na execução do workflow por 14 dias.
 
 ## Importar save do navegador
 
@@ -28,22 +33,24 @@ link.click();
 URL.revokeObjectURL(link.href);
 ```
 
-Copie o arquivo para o diretório de dados do app com o nome `shadow-of-sivion-legacy.json`. O importador lê o envelope, valida os campos obrigatórios e cria o save nativo. O seletor de arquivos Android ainda precisa ser integrado para uma experiência de importação dentro do app. Preserve o JSON exportado como backup.
+Copie o arquivo exportado para o diretório de dados do app como `shadow-of-sivion-legacy.json`. O seletor de arquivos Android ainda precisa ser integrado para uma importação dentro do app. Preserve o JSON original como backup.
 
-## Validar e executar
+## Abrir no Godot
 
-1. Instale Godot 4.4 ou compatível.
-2. Abra a pasta `godot/` no Project Manager e execute a cena principal.
-3. Teste teclado no desktop e toque/joystick em Android.
-4. A workflow `Godot headless validation` executa importação de recursos e um smoke test quando houver push/PR com mudanças em `godot/**`.
-5. Para APK/AAB, instale templates de exportação da mesma versão, Android SDK e JDK, e configure o preset Android.
+1. Instale Godot 4.4.
+2. Abra a pasta `godot/` no Project Manager.
+3. Execute a cena principal.
+4. Teste teclado e mouse no desktop e toque no Android.
+5. Para APK/AAB, instale os templates da mesma versão, Android SDK e JDK, e configure o preset Android.
 
-- Três baús persistentes, itens aleatórios, coleta por proximidade, ouro, armas/armaduras e bônus de atributos equipados.
+## Limitações conhecidas
 
-## O que ainda não está concluído
-
-Esta é uma migração jogável inicial, não uma paridade completa com o jogo WebGL. Ainda faltam diálogos e NPCs interativos, lojas, inventário/equipamento com interface e efeitos nos atributos, inventário com painel visual completo, árvore de habilidades e progressão narrativa completa, finais narrativos, elites/afixos e fases/telegráficos do chefe. A minimapa desenha marcadores simplificados e ainda não mostra estruturas, NPCs, loot ou escala cartográfica detalhada. Os modelos são meshes procedurais de placeholder, não assets Meshy; nenhum GLB foi gerado/importado. Não há APK nem teste em aparelho físico até a validação Godot/Android.
+- A migração ainda não tem paridade completa com o WebGL: painel visual de inventário, árvore de habilidades, lojas e diálogos com fluxos completos, todas as missões/finais, animações esqueléticas, efeitos avançados de combate e telegráficos completos do chefe ainda faltam.
+- O inventário é persistido e recebe os itens; armas/armaduras aplicam bônus, mas ainda falta uma interface dedicada de gerenciamento.
+- O minimapa mostra jogador, inimigos e objetivo, mas não edifícios, NPCs ou loot.
+- Os personagens usam meshes procedurais de placeholder. Nenhum GLB Meshy foi gerado/importado.
+- Não há APK nem teste em aparelho físico. A exportação Web e o smoke test precisam passar no workflow antes de qualquer afirmação de build aprovado.
 
 ## Assets Meshy
 
-Ver `docs/MESHY_ASSET_MANIFEST.md`. As chaves de API devem permanecer fora do projeto, do cliente e do histórico Git.
+Ver `docs/MESHY_ASSET_MANIFEST.md`. Nunca armazene API keys no projeto, no cliente ou no histórico Git.
