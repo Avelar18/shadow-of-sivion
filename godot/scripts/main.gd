@@ -41,13 +41,25 @@ func _load_legacy_save() -> void:
 func _build_world_root() -> void:
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = Vector2(100, 100)
+	var floor_body := StaticBody3D.new()
+	floor_body.name = "Ground"
+	floor_body.collision_layer = 1
+	floor_body.collision_mask = 1
+	var floor_shape := BoxShape3D.new()
+	floor_shape.size = Vector3(200, 1, 200)
+	var floor_collision := CollisionShape3D.new()
+	floor_collision.shape = floor_shape
+	floor_collision.position.y = -0.5
+	floor_body.add_child(floor_collision)
 	var floor := MeshInstance3D.new()
 	floor.mesh = floor_mesh
+	floor.position.y = -0.5
 	var floor_material := StandardMaterial3D.new()
 	floor_material.albedo_color = Color(0.12, 0.15, 0.12)
 	floor_material.roughness = 1.0
 	floor.material_override = floor_material
-	$WorldRoot.add_child(floor)
+	floor_body.add_child(floor)
+	$WorldRoot.add_child(floor_body)
 
 	player = PLAYER_SCENE.instantiate() as KaelController
 	player.position = Vector3(0, 0.1, 8)
