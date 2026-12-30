@@ -1,0 +1,21 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/mobile_quality.gd" id="2_quality"]
+
+[node name="ShadowOfSivion" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-42, -28, 0)
+light_color = Color(1, 0.78, 0.58, 1)
+shadow_enabled = true
+directional_shadow_max_distance = 55.0
+directional_shadow_mode = 1
+
+[node name="MobileQuality" type="Node" parent="."]
+script = ExtResource("2_quality")
+
+[node name="WorldRoot" type="Node3D" parent="."]
