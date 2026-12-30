@@ -17,6 +17,13 @@ func _run()->void:
 	assert(importer.get("ok",false),"Validação do save válido falhou.")
 	var invalid:=LegacySaveImporter.validate_payload({"x":"not-a-number"})
 	assert(not invalid.get("ok",false),"Validação aceitou save inválido.")
+	var bad_inventory={"x":0,"z":0,"level":1,"xp":0,"gold":0,"potions":0,"hp":10,"maxHp":10,"maxMana":10,"quest":0,"kills":0,"inventory":["texto"],"equipped":{},"chests":[]}
+	assert(not LegacySaveImporter.validate_payload(bad_inventory).get("ok",false),"Validação aceitou item inválido.")
+	var chest:SivionChest=SivionChest.new()
+	game.add_child(chest)
+	assert(chest.open(),"Baú não abriu na primeira interação.")
+	assert(not chest.open(),"Baú abriu duas vezes.")
+	chest.queue_free()
 	game.queue_free()
 	await process_frame
 	print("SMOKE_TEST_OK: scene, HUD, enemies, NPCs, chests and save validation.")
