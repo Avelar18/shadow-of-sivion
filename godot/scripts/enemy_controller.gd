@@ -26,6 +26,7 @@ var player: Node3D
 var health_bar:MeshInstance3D
 var body_material:StandardMaterial3D
 var original_body_color:=Color.WHITE
+var attack_warning:MeshInstance3D
 
 func _ready() -> void:
 	hp = max_hp
@@ -69,6 +70,21 @@ func _build_visual() -> void:
 	bar_mat.albedo_color = Color(0.72,0.12,0.08)
 	hp_bar.material_override = bar_mat
 	add_child(hp_bar)
+	var warning:=MeshInstance3D.new()
+	var warning_mesh:=CylinderMesh.new()
+	warning_mesh.top_radius=attack_range
+	warning_mesh.bottom_radius=attack_range
+	warning_mesh.height=0.025
+	warning.mesh=warning_mesh
+	var warning_mat:=StandardMaterial3D.new()
+	warning_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	warning_mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	warning_mat.albedo_color=Color(0.9,0.08,0.04,0.24)
+	warning.material_override=warning_mat
+	warning.position.y=0.06
+	warning.visible=false
+	attack_warning=warning
+	add_child(warning)
 
 func receive_damage(amount: float) -> void:
 	if dead: return
@@ -88,6 +104,13 @@ func _restore_body_color()->void:
 func _physics_process(delta: float) -> void:
 	if dead or not is_instance_valid(player): return
 	attack_timer = maxf(0.0, attack_timer - delta)
+	if windup>0.0:
+		windup=maxf(0.0,windup-delta)
+		if windup<=0.0:
+			if is_instance_valid(attack_warning):attack_warning.visible=false
+			if is_instance_valid(player) and global_position.distance_to(player.global_position)<=attack_range+0.65 and player.has_method("receive_damage"):
+				player.receive_damage(damage*(1.0 if not is_boss else 1.3))
+		return
 	if is_boss:
 		if hp <= max_hp * 0.66 and boss_phase == 1:
 			boss_phase = 2
@@ -117,8 +140,8 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, move_speed * 4.0 * delta)
 		if attack_timer <= 0.0:
 			attack_timer = 1.25 if not is_boss else (0.65 if boss_phase == 3 else 0.9)
-			if player.has_method("receive_damage"):
-				player.receive_damage(damage * (1.0 if not is_boss else 1.3))
+			windup=0.38 if not is_boss else (0.58 if boss_phase<3 else 0.42)
+			if is_instance_valid(attack_warning):attack_warning.visible=true
 	if not is_on_floor(): velocity.y -= 18.0 * delta
 	else: velocity.y = 0.0
 	move_and_slide()
