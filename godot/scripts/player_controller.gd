@@ -70,7 +70,7 @@ func perform_attack()->void:
 				enemy.receive_damage(34.0+level*4.0+combo*7.0+weapon_damage_bonus); hits+=1
 	action_used.emit("Golpe acertou %d alvo(s)"%hits if hits>0 else "Ataque")
 func perform_dash()->void:
-	if dash_cooldown>0:return
+	if dash_cooldown>0 or player_dead:return
 	dash_cooldown=2.2; invulnerable=0.32
 	var dir:Vector3=-camera_pivot.global_transform.basis.z
 	dir.y=0
@@ -87,7 +87,7 @@ func perform_special()->void:
 			enemy.receive_damage(82.0+level*8.0+weapon_damage_bonus*1.5);hits+=1
 	stats_changed.emit(hp,max_hp,mana,max_mana);action_used.emit("Explosão de cinzas · %d atingidos"%hits)
 func use_potion()->void:
-	if potion_cooldown>0 or potions<=0 or hp>=max_hp:return
+	if potion_cooldown>0 or potions<=0 or hp>=max_hp or player_dead:return
 	potions-=1;hp=minf(max_hp,hp+65);mana=minf(max_mana,mana+20);potion_cooldown=1
 	stats_changed.emit(hp,max_hp,mana,max_mana);action_used.emit("Poção consumida")
 func receive_damage(amount:float)->void:
