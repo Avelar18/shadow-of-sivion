@@ -36,6 +36,7 @@ func _build_visual() -> void:
 	mesh.radius = 0.48 if not is_boss else 0.85
 	mesh.height = 1.65 if not is_boss else 2.8
 	body.mesh = mesh
+	body.position.y = mesh.height * 0.5
 	var material := StandardMaterial3D.new()
 	var palette := {"cultista": Color(0.24,0.13,0.35), "esqueleto": Color(0.72,0.68,0.55), "lobo": Color(0.30,0.25,0.22), "aranha": Color(0.20,0.12,0.12), "golem": Color(0.28,0.31,0.34), "espectro": Color(0.22,0.55,0.62), "cavaleiro": Color(0.18,0.17,0.24), "morcego": Color(0.28,0.15,0.35), "malachar": Color(0.25,0.08,0.12)}
 	material.albedo_color = palette.get(enemy_kind, Color(0.5,0.2,0.2))
