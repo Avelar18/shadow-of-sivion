@@ -10,7 +10,6 @@ var quest_index:=0
 var inventory:Array=[]
 var equipped:Dictionary={"arma":null,"armadura":null,"elmo":null}
 var opened_chests:Array=[]
-var chest_serial:=0
 var current_save_loaded:=false
 var quest_names:=["Fale com Marta, a Vigia","Derrote os guardiões da estrada","Encontre a chave da cripta","Derrote Malachar","O Eclipse foi quebrado"]
 func _ready()->void:
@@ -28,14 +27,50 @@ func _build_world()->void:
 		var road:=MeshInstance3D.new();var slab:=BoxMesh.new();slab.size=Vector3(5.5,0.12,7);road.mesh=slab;road.position=Vector3(0,0.02,48-float(i)*8);var stone:=StandardMaterial3D.new();stone.albedo_color=Color(0.23,0.21,0.19);road.material_override=stone;$WorldRoot.add_child(road)
 	for i in range(8):
 		var pillar:=MeshInstance3D.new();var pm:=BoxMesh.new();pm.size=Vector3(1.3,5,1.3);pillar.mesh=pm;pillar.position=Vector3(sin(float(i)*0.8)*16,2.5,-48-cos(float(i)*0.8)*16);var sm:=StandardMaterial3D.new();sm.albedo_color=Color(0.22,0.20,0.22);pillar.material_override=sm;$WorldRoot.add_child(pillar)
-	var rng:=RandomNumberGenerator.new();rng.seed=90821
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=90821
+	var trunk_mesh:=CylinderMesh.new()
+	trunk_mesh.top_radius=0.22
+	trunk_mesh.bottom_radius=0.38
+	trunk_mesh.height=1.0
+	var crown_mesh:=SphereMesh.new()
+	crown_mesh.radius=1.0
+	crown_mesh.height=1.8
+	var trunks:=MultiMesh.new()
+	trunks.transform_format=MultiMesh.TRANSFORM_3D
+	trunks.mesh=trunk_mesh
+	var crowns:=MultiMesh.new()
+	crowns.transform_format=MultiMesh.TRANSFORM_3D
+	crowns.mesh=crown_mesh
+	var tree_transforms:Array[Transform3D]=[]
+	var crown_transforms:Array[Transform3D]=[]
 	for i in range(100):
-		var x:=rng.randf_range(-100,100);var z:=rng.randf_range(-100,100)
+		var x:=rng.randf_range(-100,100)
+		var z:=rng.randf_range(-100,100)
 		if absf(x)<12 and z>10 and z<65:continue
-		var trunk:=MeshInstance3D.new();var tm:=CylinderMesh.new();tm.top_radius=0.22;tm.bottom_radius=0.38;tm.height=rng.randf_range(2.8,4.2);trunk.mesh=tm;trunk.position=Vector3(x,tm.height*0.5,z);var bark:=StandardMaterial3D.new();bark.albedo_color=Color(0.20,0.12,0.09);trunk.material_override=bark;$WorldRoot.add_child(trunk)
-		var crown:=MeshInstance3D.new();var cm:=SphereMesh.new();cm.radius=rng.randf_range(1.4,2.4);cm.height=cm.radius*1.8;crown.mesh=cm;crown.position=Vector3(x,tm.height+0.8,z);var leaves:=StandardMaterial3D.new();leaves.albedo_color=Color(0.12,0.19,0.15);crown.material_override=leaves;$WorldRoot.add_child(crown)
+		var height:=rng.randf_range(2.8,4.2)
+		var crown_radius:=rng.randf_range(1.4,2.4)
+		tree_transforms.append(Transform3D(Basis().scaled(Vector3(1,height,1)),Vector3(x,height*0.5,z)))
+		crown_transforms.append(Transform3D(Basis().scaled(Vector3(crown_radius,crown_radius*0.9,crown_radius)),Vector3(x,height+0.8,z)))
+	trunks.instance_count=tree_transforms.size()
+	crowns.instance_count=crown_transforms.size()
+	for i in range(tree_transforms.size()):
+		trunks.set_instance_transform(i,tree_transforms[i])
+		crowns.set_instance_transform(i,crown_transforms[i])
+	var trunk_node:=MultiMeshInstance3D.new()
+	trunk_node.multimesh=trunks
+	var bark:=StandardMaterial3D.new()
+	bark.albedo_color=Color(0.20,0.12,0.09)
+	trunk_node.material_override=bark
+	$WorldRoot.add_child(trunk_node)
+	var crown_node:=MultiMeshInstance3D.new()
+	crown_node.multimesh=crowns
+	var leaves:=StandardMaterial3D.new()
+	leaves.albedo_color=Color(0.12,0.19,0.15)
+	crown_node.material_override=leaves
+	$WorldRoot.add_child(crown_node)
 func _spawn_player()->void:
-	player=PLAYER_SCENE.instantiate() as KaelController;player.position=Vector3(0,0.1,62);$WorldRoot.add_child(player);player.stats_changed.connect(_on_stats_changed);player.action_used.connect(func(msg:String):hud.show_notice(msg));player.player_died.connect(func():hud.show_notice("Kael caiu. Recarregue o último marco."));player.interact_requested.connect(_interact)
+	player=PLAYER_SCENE.instantiate() as KaelController;player.position=Vector3(0,0.1,62);$WorldRoot.add_child(player);player.stats_changed.connect(_on_stats_changed);player.action_used.connect(func(msg:String):hud.show_notice(msg));player.interact_requested.connect(_interact)
 func _spawn_enemy_roster()->void:
 	var roster=[
 		["cultista","Cultista do Eclipse",70,9,3.1,11.0,26,-12,-7,2],
@@ -126,7 +161,7 @@ func _interact()->void:
 		nearest_loot.queue_free();save_checkpoint();_update_hud();return
 	var nearest_chest:SivionChest=null;var chest_distance:=3.8
 	for item in get_tree().get_nodes_in_group("chests"):
-		if not is_instance_valid(item) or not item is SivionChest:continue
+		if not is_instance_valid(item) or not (item is SivionChest):continue
 		var d:float=player.global_position.distance_to(item.global_position)
 		if d<chest_distance:chest_distance=d;nearest_chest=item
 	if nearest_chest!=null:
