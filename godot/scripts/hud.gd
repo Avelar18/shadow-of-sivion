@@ -22,7 +22,7 @@ func _build()->void:
 	var root:=Control.new();root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);root.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(root)
 	var top:=VBoxContainer.new();top.anchor_left=1;top.anchor_right=1;top.offset_left=-245;top.offset_right=-10;top.offset_top=10;top.offset_bottom=250;top.add_theme_constant_override("separation",4);root.add_child(top)
 	var map:=_panel();map.custom_minimum_size=Vector2(108,92);top.add_child(map)
-	var map_label:=_label("VALDRIS\nN  ·  E  ·  S  ·  O");map_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;map.add_child(map_label)
+	minimap=SivionMinimap.new();map.add_child(minimap)
 	target_label=_label("ALVO: nenhum");top.add_child(_panel_with(target_label))
 	quest_label=_label("MISSÃO · Investigue a cripta");top.add_child(_panel_with(quest_label))
 	quest_distance=_label("➤ Siga para o norte · -- m");top.add_child(_panel_with(quest_distance))
