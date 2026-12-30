@@ -97,8 +97,10 @@ func receive_damage(amount:float)->void:
 func add_rewards(gained_xp:int,gained_gold:int)->void:
 	xp+=gained_xp;gold+=gained_gold
 	var threshold:=level*120
-	if xp>=threshold:
-		xp-=threshold;level+=1;max_hp+=12;max_mana+=8;hp=max_hp;mana=max_mana
+	var levels_gained:=0
+	while xp>=threshold and level<1000:
+		xp-=threshold;level+=1;max_hp+=12;max_mana+=8;levels_gained+=1;threshold=level*120
+	if levels_gained>0:hp=max_hp;mana=max_mana;action_used.emit("Nível %d alcançado!"%level)
 	stats_changed.emit(hp,max_hp,mana,max_mana)
 func get_cooldowns()->Dictionary:
 	return {"ATACAR":attack_cooldown,"ESQUIVA":dash_cooldown,"ESPECIAL":special_cooldown,"POÇÃO":potion_cooldown}
