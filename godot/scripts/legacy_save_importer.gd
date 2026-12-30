@@ -15,7 +15,7 @@ static func validate_payload(data:Dictionary)->Dictionary:
 	for key in required:
 		if not data.has(key):return {"ok":false,"error":"Campo obrigatório ausente: %s"%key}
 	if typeof(data.inventory)!=TYPE_ARRAY or typeof(data.equipped)!=TYPE_DICTIONARY or typeof(data.chests)!=TYPE_ARRAY:return {"ok":false,"error":"Estrutura do inventário inválida."}
-	for key in ["x","z","hp","maxHp","maxMana"]:
+	for key in ["x","z","level","xp","gold","potions","hp","maxHp","maxMana","quest","kills"]:
 		if not (data[key] is int or data[key] is float) or not is_finite(float(data[key])):return {"ok":false,"error":"Valor numérico inválido: %s"%key}
 	var max_hp:=maxf(1.0,float(data.maxHp))
 	var max_mana:=maxf(1.0,float(data.maxMana))
