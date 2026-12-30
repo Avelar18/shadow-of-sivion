@@ -3,6 +3,7 @@ class_name GameHUD
 signal action_requested(action_name:String)
 signal movement_changed(value:Vector2)
 signal pause_requested
+signal respawn_requested
 var hp_label:Label
 var mana_label:Label
 var level_label:Label
@@ -15,6 +16,7 @@ var notice_timer:Timer
 var cooldown_buttons:Dictionary={}
 var joystick:MobileJoystick
 var minimap:SivionMinimap
+var death_panel:PanelContainer
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	_build()
@@ -37,6 +39,19 @@ func _build()->void:
 	var actions:=Control.new();actions.anchor_left=1;actions.anchor_top=1;actions.anchor_right=1;actions.anchor_bottom=1;actions.offset_left=-220;actions.offset_top=-215;actions.offset_right=-8;actions.offset_bottom=-90;root.add_child(actions)
 	_add_action(actions,"POÇÃO",Vector2(0,65),52);_add_action(actions,"ESQUIVA",Vector2(50,18),58);_add_action(actions,"ESPECIAL",Vector2(104,55),60);_add_action(actions,"ATACAR",Vector2(142,0),72)
 	var pause:=Button.new();pause.text="Ⅱ";pause.position=Vector2(10,54);pause.size=Vector2(42,42);pause.pressed.connect(func():pause_requested.emit());root.add_child(pause)
+	_build_death_overlay(root)
+func show_death()->void:
+	if death_panel!=null:death_panel.visible=true
+func hide_death()->void:
+	if death_panel!=null:death_panel.visible=false
+func _build_death_overlay(root:Control)->void:
+	death_panel=_panel()
+	death_panel.anchor_left=0.5;death_panel.anchor_top=0.5;death_panel.anchor_right=0.5;death_panel.anchor_bottom=0.5
+	death_panel.offset_left=-170;death_panel.offset_top=-85;death_panel.offset_right=170;death_panel.offset_bottom=85
+	var box:=VBoxContainer.new();box.alignment=BoxContainer.ALIGNMENT_CENTER;death_panel.add_child(box)
+	var title:=_label("KAEL FOI DERROTADO");title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;box.add_child(title)
+	var retry:=Button.new();retry.text="VOLTAR AO ÚLTIMO MARCO";retry.pressed.connect(func():respawn_requested.emit());box.add_child(retry)
+	root.add_child(death_panel);death_panel.visible=false
 func _panel()->PanelContainer:
 	var p:=PanelContainer.new();var s:=StyleBoxFlat.new();s.bg_color=Color(0.045,0.055,0.08,0.88);s.border_color=Color(0.78,0.62,0.32,0.8);s.set_border_width_all(2);s.set_corner_radius_all(9);p.add_theme_stylebox_override("panel",s);return p
 func _panel_with(child:Control)->PanelContainer:
