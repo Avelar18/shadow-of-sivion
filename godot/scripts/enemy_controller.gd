@@ -23,6 +23,8 @@ var boss_phase := 1
 var home_position := Vector3.ZERO
 var target: Node3D
 var player: Node3D
+var health_bar:MeshInstance3D
+var body_material:StandardMaterial3D
 
 func _ready() -> void:
 	hp = max_hp
@@ -46,6 +48,7 @@ func _build_visual() -> void:
 		material.emission_enabled = true
 		material.emission = material.albedo_color * 0.45
 	body.material_override = material
+	body_material=material
 	add_child(body)
 	var collider := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -58,6 +61,7 @@ func _build_visual() -> void:
 	var bar := BoxMesh.new()
 	bar.size = Vector3(1.0 if not is_boss else 2.2, 0.07, 0.07)
 	hp_bar.mesh = bar
+	health_bar=hp_bar
 	hp_bar.position.y = mesh.height + 0.25
 	var bar_mat := StandardMaterial3D.new()
 	bar_mat.albedo_color = Color(0.72,0.12,0.08)
@@ -67,6 +71,8 @@ func _build_visual() -> void:
 func receive_damage(amount: float) -> void:
 	if dead: return
 	hp = maxf(0.0, hp - amount)
+	if is_instance_valid(health_bar):health_bar.scale.x=maxf(0.015,hp/max_hp)
+	if is_instance_valid(body_material):body_material.albedo_color=body_material.albedo_color.lightened(0.28);get_tree().create_timer(0.07).timeout.connect(func():if is_instance_valid(body_material):body_material.albedo_color=body_material.albedo_color.darkened(0.18))
 	if hp <= 0.0:
 		dead = true
 		defeated.emit(self, reward_xp, reward_gold)
@@ -87,7 +93,10 @@ func _physics_process(delta: float) -> void:
 			damage *= 1.3
 			phase_changed.emit(boss_phase)
 	var distance := global_position.distance_to(player.global_position)
-	if distance > 24.0: return
+	if distance > 24.0:
+		velocity.x=move_toward(velocity.x,0.0,move_speed*delta)
+		velocity.z=move_toward(velocity.z,0.0,move_speed*delta)
+		return
 	if distance > attack_range:
 		var direction := player.global_position - global_position
 		direction.y = 0.0
