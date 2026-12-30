@@ -9,7 +9,9 @@ A versão WebGL original permanece na raiz e na branch `main`. Esta branch cont�
 - Câmera de terceira pessoa com órbita por arrasto/toque e zoom por gesto.
 - HUD mobile: joystick virtual, quatro botões de ação, cooldowns, orbes de vida/energia, alvo próximo, missão/distância e aviso único temporário.
 - Cenário procedural inicial com estrada, ruínas, vegetação e colisão de solo.
-- Oito famílias de inimigos, perseguição/ataque, recompensas e Malachar como chefe.
+- Oito famílias de inimigos, dois elites com afixos, perseguição/ataque, recompensas e Malachar com três fases de combate.
+- NPCs básicos, diálogos contextuais, interação por toque/tecla e compra de poções com Ivar.
+- Minimap desenhado com posição do jogador, inimigos próximos e marcador do objetivo.
 - Save nativo versionado e importador do envelope JSON da versão WebGL. O payload legado mantém inventário, equipamentos e baús no novo save.
 
 ## Importar save do navegador
@@ -38,7 +40,7 @@ Copie o arquivo para o diretório de dados do app com o nome `shadow-of-sivion-l
 
 ## O que ainda não está concluído
 
-Esta é uma migração jogável inicial, não uma paridade completa com o jogo WebGL. Ainda faltam diálogos e NPCs interativos, lojas, inventário/equipamento com interface e efeitos nos atributos, baús/loot, progressão de missões completa, finais narrativos, elites/afixos e fases/telegráficos do chefe. A minimapa atual é um painel informativo, não um mapa desenhado com marcadores. Os modelos são meshes procedurais de placeholder, não assets Meshy; nenhum GLB foi gerado/importado. Não há APK nem teste em aparelho físico até a validação Godot/Android.
+Esta é uma migração jogável inicial, não uma paridade completa com o jogo WebGL. Ainda faltam diálogos e NPCs interativos, lojas, inventário/equipamento com interface e efeitos nos atributos, baús/loot, progressão de missões completa, finais narrativos, elites/afixos e fases/telegráficos do chefe. A minimapa desenha marcadores simplificados e ainda não mostra estruturas, NPCs, loot ou escala cartográfica detalhada. Os modelos são meshes procedurais de placeholder, não assets Meshy; nenhum GLB foi gerado/importado. Não há APK nem teste em aparelho físico até a validação Godot/Android.
 
 ## Assets Meshy
 
