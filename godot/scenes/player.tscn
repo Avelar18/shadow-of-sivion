@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/third_person_camera.gd" id="2_camera"]
+
+[node name="Kael" type="CharacterBody3D"]
+script = ExtResource("1_player")
+collision_layer = 2
+collision_mask = 1
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.95, 0)
+shape = CapsuleShape3D.new()
+
+[node name="VisualRoot" type="Node3D" parent="."]
+
+[node name="CameraPivot" type="Node3D" parent="."]
+position = Vector3(0, 1.55, 0)
+
+[node name="CameraRig" type="SpringArm3D" parent="CameraPivot"]
+script = ExtResource("2_camera")
+spring_length = 5.5
+collision_mask = 1
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot/CameraRig"]
+current = true
+fov = 70.0
