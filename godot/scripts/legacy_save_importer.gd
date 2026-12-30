@@ -34,4 +34,6 @@ static func validate_payload(data:Dictionary)->Dictionary:
 	migrated["mana"]=clampf(float(data.get("mana",max_mana)),0.0,max_mana)
 	migrated["quest"]=clampi(int(data.quest),0,4)
 	migrated["kills"]=clampi(int(data.kills),0,2147483647)
+	if typeof(migrated.get("loot",[]))!=TYPE_ARRAY:return {"ok":false,"error":"Estrutura de loot inválida."}
+	if typeof(migrated.get("chests",[]))!=TYPE_ARRAY:return {"ok":false,"error":"Estrutura de baús inválida."}
 	return {"ok":true,"data":migrated}
