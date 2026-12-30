@@ -38,9 +38,11 @@ Copie o arquivo para o diretório de dados do app com o nome `shadow-of-sivion-l
 4. A workflow `Godot headless validation` executa importação de recursos e um smoke test quando houver push/PR com mudanças em `godot/**`.
 5. Para APK/AAB, instale templates de exportação da mesma versão, Android SDK e JDK, e configure o preset Android.
 
+- Três baús persistentes, itens aleatórios, coleta por proximidade, ouro, armas/armaduras e bônus de atributos equipados.
+
 ## O que ainda não está concluído
 
-Esta é uma migração jogável inicial, não uma paridade completa com o jogo WebGL. Ainda faltam diálogos e NPCs interativos, lojas, inventário/equipamento com interface e efeitos nos atributos, baús/loot, progressão de missões completa, finais narrativos, elites/afixos e fases/telegráficos do chefe. A minimapa desenha marcadores simplificados e ainda não mostra estruturas, NPCs, loot ou escala cartográfica detalhada. Os modelos são meshes procedurais de placeholder, não assets Meshy; nenhum GLB foi gerado/importado. Não há APK nem teste em aparelho físico até a validação Godot/Android.
+Esta é uma migração jogável inicial, não uma paridade completa com o jogo WebGL. Ainda faltam diálogos e NPCs interativos, lojas, inventário/equipamento com interface e efeitos nos atributos, inventário com painel visual completo, árvore de habilidades e progressão narrativa completa, finais narrativos, elites/afixos e fases/telegráficos do chefe. A minimapa desenha marcadores simplificados e ainda não mostra estruturas, NPCs, loot ou escala cartográfica detalhada. Os modelos são meshes procedurais de placeholder, não assets Meshy; nenhum GLB foi gerado/importado. Não há APK nem teste em aparelho físico até a validação Godot/Android.
 
 ## Assets Meshy
 
