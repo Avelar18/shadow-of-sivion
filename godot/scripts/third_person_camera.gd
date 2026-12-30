@@ -8,7 +8,6 @@ class_name ThirdPersonCamera
 @export var follow_smoothing := 12.0
 
 var orbit_delta := Vector2.ZERO
-var previous_pinch := -1.0
 var yaw := 0.0
 var pitch := -0.18
 var desired_length := 5.5
