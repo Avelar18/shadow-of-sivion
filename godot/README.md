@@ -1,35 +1,45 @@
-# Shadow of Sivion · Godot 4
+# Shadow of Sivion · migração Godot 4
 
-Esta pasta inicia a migração paralela para Godot 4. O jogo WebGL atual permanece na raiz e não é removido nem sobrescrito.
+A versão WebGL original permanece na raiz e na branch `main`. Esta branch contém a migração nativa em `godot/`.
 
-## Estado
+## Implementado nesta etapa
 
-- [x] Projeto Godot 4 separado, com renderer Mobile e escala 3D inicial conservadora.
-- [x] Cena de inicialização, controlador base, câmera touch e sistema de save versionado.
-- [ ] Importar e otimizar modelos Meshy (GLB), materiais e rigs.
-- [ ] Migrar mapa, NPCs, oito famílias de inimigos, elites e Malachar.
-- [ ] Recriar HUD, inventário, lojas, diálogos e combate.
-- [ ] Testar em Android físico e ajustar perfis por faixa de FPS.
-- [ ] Validar migração de save com cópias reais da chave localStorage.
+- Projeto Godot 4 com renderer Mobile e escala 3D adaptativa por amostras de FPS com histerese.
+- Kael: movimento relativo à câmera, ataque em combo, esquiva com invulnerabilidade curta, especial em área, poções, vida, energia, XP, ouro e evolução.
+- Câmera de terceira pessoa com órbita por arrasto/toque e zoom por gesto.
+- HUD mobile: joystick virtual, quatro botões de ação, cooldowns, orbes de vida/energia, alvo próximo, missão/distância e aviso único temporário.
+- Cenário procedural inicial com estrada, ruínas, vegetação e colisão de solo.
+- Oito famílias de inimigos, perseguição/ataque, recompensas e Malachar como chefe.
+- Save nativo versionado e importador do envelope JSON da versão WebGL. O payload legado mantém inventário, equipamentos e baús no novo save.
 
-## Requisitos de projeto
+## Importar save do navegador
 
-- Godot 4.x, projeto 3D.
-- Renderer Mobile como perfil principal; avaliar Compatibility para aparelhos Android antigos.
-- Assets de personagem em GLB, com escala e orientação padronizadas. Humanoides em T/A-pose para rig; quadrúpedes em pose neutra.
-- Meta inicial de personagens: 15k–30k triângulos por personagem principal; inimigos comuns 5k–15k; LODs e materiais compartilhados.
-- Texturas 1K para personagens principais e 512–1K para inimigos/props; compressão ETC2/ASTC conforme suporte do dispositivo.
-- Sem chaves Meshy no repositório. A geração deve usar a conta/API do proprietário fora do cliente do jogo.
+O Android não pode ler o `localStorage` do navegador automaticamente. No navegador onde existe o save, execute no console:
 
-## Save compatível
+```js
+const raw = localStorage.getItem("shadow-of-sivion-save");
+const blob = new Blob([raw ?? ""], { type: "application/json" });
+const link = document.createElement("a");
+link.href = URL.createObjectURL(blob);
+link.download = "shadow-of-sivion-legacy.json";
+link.click();
+URL.revokeObjectURL(link.href);
+```
 
-O save legado usa a chave `shadow-of-sivion-save` e contém um envelope JSON com `payload` e `updatedAt`. O payload é o objeto `SaveData` versão 1. O importador futuro deve aceitar esse formato, validar cada campo, converter para o esquema Godot versionado e manter um backup do payload original antes de gravar.
+Copie o arquivo para o diretório de dados do app com o nome `shadow-of-sivion-legacy.json`. O importador lê o envelope, valida os campos obrigatórios e cria o save nativo. O seletor de arquivos Android ainda precisa ser integrado para uma experiência de importação dentro do app. Preserve o JSON exportado como backup.
 
-## Executar
+## Validar e executar
 
-1. Instale Godot 4.x.
-2. Importe esta pasta pelo Project Manager.
-3. Execute a cena principal com F6/F5.
-4. Para Android, instale os templates de exportação da mesma versão do Godot, configure Android SDK/JDK e crie um preset Android. A exportação final depende desses componentes no computador de build.
+1. Instale Godot 4.4 ou compatível.
+2. Abra a pasta `godot/` no Project Manager e execute a cena principal.
+3. Teste teclado no desktop e toque/joystick em Android.
+4. A workflow `Godot headless validation` executa importação de recursos e um smoke test quando houver push/PR com mudanças em `godot/**`.
+5. Para APK/AAB, instale templates de exportação da mesma versão, Android SDK e JDK, e configure o preset Android.
 
-O projeto ainda é uma fundação de migração, não uma versão final jogável nem um APK validado.
+## O que ainda não está concluído
+
+Esta é uma migração jogável inicial, não uma paridade completa com o jogo WebGL. Ainda faltam diálogos e NPCs interativos, lojas, inventário/equipamento com interface e efeitos nos atributos, baús/loot, progressão de missões completa, finais narrativos, elites/afixos e fases/telegráficos do chefe. A minimapa atual é um painel informativo, não um mapa desenhado com marcadores. Os modelos são meshes procedurais de placeholder, não assets Meshy; nenhum GLB foi gerado/importado. Não há APK nem teste em aparelho físico até a validação Godot/Android.
+
+## Assets Meshy
+
+Ver `docs/MESHY_ASSET_MANIFEST.md`. As chaves de API devem permanecer fora do projeto, do cliente e do histórico Git.
