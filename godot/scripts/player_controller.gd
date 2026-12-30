@@ -1,51 +1,100 @@
 extends CharacterBody3D
 class_name KaelController
-
-@export var move_speed := 5.8
-@export var acceleration := 18.0
-@export var turn_speed := 12.0
-@onready var camera_pivot: Node3D = $CameraPivot
-
-var input_vector := Vector2.ZERO
-var attacking := false
-var dashing := false
-
-func _ready() -> void:
-	_ensure_action("move_left", KEY_A)
-	_ensure_action("move_right", KEY_D)
-	_ensure_action("move_forward", KEY_W)
-	_ensure_action("move_back", KEY_S)
-
-func _ensure_action(action_name: StringName, keycode: Key) -> void:
-	if not InputMap.has_action(action_name):
-		InputMap.add_action(action_name)
-	var event := InputEventKey.new()
-	event.physical_keycode = keycode
-	if not InputMap.action_get_events(action_name).any(func(existing: InputEvent) -> bool: return existing is InputEventKey and existing.physical_keycode == keycode):
-		InputMap.action_add_event(action_name, event)
-
-func set_move_input(value: Vector2) -> void:
-	input_vector = value.limit_length(1.0)
-
-func _physics_process(delta: float) -> void:
-	var keyboard := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var input := input_vector if input_vector.length_squared() > 0.001 else keyboard
-	var basis := camera_pivot.global_transform.basis
-	var forward := -basis.z
-	var right := basis.x
-	forward.y = 0.0
-	right.y = 0.0
-	forward = forward.normalized()
-	right = right.normalized()
-	var direction := (right * input.x + forward * -input.y).normalized()
-	var target_velocity := direction * move_speed
-	velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
-	velocity.z = move_toward(velocity.z, target_velocity.z, acceleration * delta)
-	if not is_on_floor():
-		velocity.y -= 18.0 * delta
-	else:
-		velocity.y = 0.0
-	if direction.length_squared() > 0.01:
-		var target_yaw := atan2(direction.x, direction.z)
-		rotation.y = lerp_angle(rotation.y, target_yaw, 1.0 - exp(-turn_speed * delta))
+signal stats_changed(hp:float,max_hp:float,mana:float,max_mana:float)
+signal action_used(action_name:String)
+signal player_died
+@export var move_speed:=6.0
+@export var acceleration:=22.0
+@export var turn_speed:=13.0
+@export var max_hp:=130.0
+@export var max_mana:=100.0
+var hp:=130.0
+var mana:=100.0
+var input_vector:=Vector2.ZERO
+var attack_cooldown:=0.0
+var special_cooldown:=0.0
+var dash_cooldown:=0.0
+var potion_cooldown:=0.0
+var invulnerable:=0.0
+var level:=1
+var xp:=0
+var gold:=36
+var potions:=3
+var kills:=0
+var combo:=0
+var player_dead:=false
+@onready var camera_pivot:Node3D=$CameraPivot
+func _ready()->void:
+	hp=max_hp; mana=max_mana
+	_bind("move_left",KEY_A); _bind("move_right",KEY_D); _bind("move_forward",KEY_W); _bind("move_back",KEY_S)
+	_bind("attack",KEY_J); _bind("dash",KEY_K); _bind("special",KEY_Q); _bind("potion",KEY_R)
+func _bind(action:StringName,key:Key)->void:
+	if not InputMap.has_action(action): InputMap.add_action(action)
+	for e in InputMap.action_get_events(action):
+		if e is InputEventKey and e.physical_keycode==key: return
+	var event:=InputEventKey.new(); event.physical_keycode=key; InputMap.action_add_event(action,event)
+func set_move_input(value:Vector2)->void: input_vector=value.limit_length(1.0)
+func _physics_process(delta:float)->void:
+	if player_dead:return
+	attack_cooldown=maxf(0,attack_cooldown-delta); special_cooldown=maxf(0,special_cooldown-delta)
+	dash_cooldown=maxf(0,dash_cooldown-delta); potion_cooldown=maxf(0,potion_cooldown-delta); invulnerable=maxf(0,invulnerable-delta)
+	var keyboard:=Input.get_vector("move_left","move_right","move_forward","move_back")
+	var input:=input_vector if input_vector.length_squared()>0.001 else keyboard
+	var basis:=camera_pivot.global_transform.basis
+	var forward:Vector3=-basis.z; var right:Vector3=basis.x
+	forward.y=0; right.y=0
+	var direction:Vector3=(right.normalized()*input.x+forward.normalized()*-input.y).normalized()
+	velocity.x=move_toward(velocity.x,direction.x*move_speed,acceleration*delta)
+	velocity.z=move_toward(velocity.z,direction.z*move_speed,acceleration*delta)
+	if not is_on_floor():velocity.y-=18.0*delta
+	else:velocity.y=0
+	if direction.length_squared()>0.01:rotation.y=lerp_angle(rotation.y,atan2(direction.x,direction.z),1.0-exp(-turn_speed*delta))
 	move_and_slide()
+	if Input.is_action_just_pressed("attack"):perform_attack()
+	if Input.is_action_just_pressed("dash"):perform_dash()
+	if Input.is_action_just_pressed("special"):perform_special()
+	if Input.is_action_just_pressed("potion"):use_potion()
+func perform_attack()->void:
+	if attack_cooldown>0 or player_dead:return
+	attack_cooldown=0.38; combo=(combo+1)%3
+	var hits:=0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy):continue
+		if global_position.distance_to(enemy.global_position)<=3.1:
+			var toward:Vector3=(enemy.global_position-global_position).normalized()
+			if (-global_transform.basis.z).dot(toward)>-0.15:
+				enemy.receive_damage(34.0+level*4.0+combo*7.0); hits+=1
+	action_used.emit("Golpe acertou %d alvo(s)"%hits if hits>0 else "Ataque")
+func perform_dash()->void:
+	if dash_cooldown>0:return
+	dash_cooldown=2.2; invulnerable=0.32
+	var dir:Vector3=-camera_pivot.global_transform.basis.z
+	dir.y=0
+	if input_vector.length_squared()>0.01:
+		dir=camera_pivot.global_transform.basis.x*input_vector.x-camera_pivot.global_transform.basis.z*input_vector.y; dir.y=0
+	velocity.x=dir.normalized().x*15; velocity.z=dir.normalized().z*15
+	action_used.emit("Esquiva")
+func perform_special()->void:
+	if special_cooldown>0 or mana<30:action_used.emit("Energia insuficiente");return
+	mana-=30; special_cooldown=7
+	var hits:=0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy) and global_position.distance_to(enemy.global_position)<=6.5:
+			enemy.receive_damage(82.0+level*8.0);hits+=1
+	stats_changed.emit(hp,max_hp,mana,max_mana);action_used.emit("Explosão de cinzas · %d atingidos"%hits)
+func use_potion()->void:
+	if potion_cooldown>0 or potions<=0 or hp>=max_hp:return
+	potions-=1;hp=minf(max_hp,hp+65);mana=minf(max_mana,mana+20);potion_cooldown=1
+	stats_changed.emit(hp,max_hp,mana,max_mana);action_used.emit("Poção consumida")
+func receive_damage(amount:float)->void:
+	if invulnerable>0 or player_dead:return
+	hp=maxf(0,hp-amount);stats_changed.emit(hp,max_hp,mana,max_mana)
+	if hp<=0:player_dead=true;player_died.emit()
+func add_rewards(gained_xp:int,gained_gold:int)->void:
+	xp+=gained_xp;gold+=gained_gold
+	var threshold:=level*120
+	if xp>=threshold:
+		xp-=threshold;level+=1;max_hp+=12;max_mana+=8;hp=max_hp;mana=max_mana
+	stats_changed.emit(hp,max_hp,mana,max_mana)
+func get_cooldowns()->Dictionary:
+	return {"ATACAR":attack_cooldown,"ESQUIVA":dash_cooldown,"ESPECIAL":special_cooldown,"POÇÃO":potion_cooldown}
