@@ -1,6 +1,7 @@
 extends Node3D
 const PLAYER_SCENE:PackedScene=preload("res://scenes/player.tscn")
 const ENEMY_SCRIPT=preload("res://scripts/enemy_controller.gd")
+const NPC_SCRIPT=preload("res://scripts/npc_controller.gd")
 const SAVE_PATH:="user://shadow-of-sivion-save.json"
 const LEGACY_PATH:="user://shadow-of-sivion-legacy.json"
 var player:KaelController
@@ -14,7 +15,7 @@ var opened_chests:Array=[]
 var current_save_loaded:=false
 var quest_names:=["Fale com Marta, a Vigia","Derrote os guardiões da estrada","Encontre a chave da cripta","Derrote Malachar"]
 func _ready()->void:
-	_setup_environment();_build_world();_spawn_player();_spawn_enemy_roster();hud=$HUD;_connect_hud();_load_current_save();_try_import_legacy();_update_hud()
+	_setup_environment();_build_world();_spawn_player();_spawn_enemy_roster();_spawn_npcs();hud=$HUD;_connect_hud();_load_current_save();_try_import_legacy();_update_hud()
 func _setup_environment()->void:
 	var e:=Environment.new();e.background_mode=Environment.BG_SKY
 	var sky:=Sky.new();var m:=ProceduralSkyMaterial.new();m.sky_top_color=Color(0.025,0.035,0.09);m.sky_horizon_color=Color(0.26,0.11,0.12);m.ground_bottom_color=Color(0.02,0.02,0.035);m.ground_horizon_color=Color(0.12,0.075,0.06);sky.sky_material=m;e.sky=sky
@@ -34,11 +35,29 @@ func _build_world()->void:
 		var trunk:=MeshInstance3D.new();var tm:=CylinderMesh.new();tm.top_radius=0.22;tm.bottom_radius=0.38;tm.height=rng.randf_range(2.8,4.2);trunk.mesh=tm;trunk.position=Vector3(x,tm.height*0.5,z);var bark:=StandardMaterial3D.new();bark.albedo_color=Color(0.20,0.12,0.09);trunk.material_override=bark;$WorldRoot.add_child(trunk)
 		var crown:=MeshInstance3D.new();var cm:=SphereMesh.new();cm.radius=rng.randf_range(1.4,2.4);cm.height=cm.radius*1.8;crown.mesh=cm;crown.position=Vector3(x,tm.height+0.8,z);var leaves:=StandardMaterial3D.new();leaves.albedo_color=Color(0.12,0.19,0.15);crown.material_override=leaves;$WorldRoot.add_child(crown)
 func _spawn_player()->void:
-	player=PLAYER_SCENE.instantiate() as KaelController;player.position=Vector3(0,0.1,62);$WorldRoot.add_child(player);player.stats_changed.connect(_on_stats_changed);player.action_used.connect(func(msg:String):hud.show_notice(msg));player.player_died.connect(func():hud.show_notice("Kael caiu. Recarregue o último marco."))
+	player=PLAYER_SCENE.instantiate() as KaelController;player.position=Vector3(0,0.1,62);$WorldRoot.add_child(player);player.stats_changed.connect(_on_stats_changed);player.action_used.connect(func(msg:String):hud.show_notice(msg));player.player_died.connect(func():hud.show_notice("Kael caiu. Recarregue o último marco."));player.interact_requested.connect(_interact)
 func _spawn_enemy_roster()->void:
 	var roster=[["cultista","Cultista do Eclipse",70,9,3.1,11.0,26,-12,-7,2],["esqueleto","Esqueleto de Valdris",95,12,3.4,1.9,30,12,-20,3],["lobo","Lobo das Cinzas",60,10,5.6,1.7,24,-34,8,2],["aranha","Aranha da Cripta",55,8,4.6,1.8,24,-44,-22,4],["golem","Golem de Pedra Negra",340,26,2.0,3.0,90,-66,-36,6],["espectro","Espectro Faminto",85,11,3.8,2.1,38,42,-16,5],["cavaleiro","Cavaleiro Caído",260,20,3.6,2.2,80,64,-42,7],["morcego","Morcego do Eclipse",42,7,6.2,1.6,18,38,28,3],["cultista","Cultista do Eclipse",70,9,3.1,11.0,26,20,-42,4],["esqueleto","Esqueleto de Valdris",95,12,3.4,1.9,30,-18,-36,4],["aranha","Aranha da Cripta",55,8,4.6,1.8,24,72,12,5],["lobo","Lobo das Cinzas",60,10,5.6,1.7,24,-72,26,4],["cavaleiro","Guardião da Cripta",260,20,3.6,2.2,120,0,-58,8],["malachar","Malachar, o Devorador",2400,30,3.3,3.4,600,0,-104,10]]
 	for r in roster:
 		var enemy:=CharacterBody3D.new();enemy.set_script(ENEMY_SCRIPT);enemy.enemy_kind=r[0];enemy.display_name=r[1];enemy.max_hp=float(r[2])*(1+float(r[9]-1)*0.22);enemy.damage=float(r[3])*(1+float(r[9]-1)*0.14);enemy.move_speed=float(r[4]);enemy.attack_range=float(r[5]);enemy.reward_xp=int(r[6]);enemy.reward_gold=6+int(r[9])*3;enemy.level=int(r[9]);enemy.is_boss=r[0]=="malachar";enemy.position=Vector3(float(r[7]),0.1,float(r[8]));enemy.player=player;enemy.defeated.connect(_on_enemy_defeated);$WorldRoot.add_child(enemy)
+func _spawn_npcs()->void:
+	var entries=[["Marta, a Vigia","vigia","Kael, a estrada ao norte foi tomada. Investigue a cripta e encontre a chave." ,Vector3(3.5,0.1,55)],["Ivar, o Mercador","mercador","Tenho poções para vender. Uma poção custa 18 moedas. Use o botão E para negociar.",Vector3(-9.5,43*0.0+0.1,43)],["Bruno, o Ferreiro","ferreiro","Sua lâmina precisa de cuidado. Ainda estou preparando a forja.",Vector3(9.5,0.1,43)],["Lia, a Alquimista","alquimista","As cinzas guardam energia. Volte se precisar de poções.",Vector3(-9.5,0.1,69)],["Tomé, o Taberneiro","taberneiro","Sente-se um pouco, exilado. A noite será longa.",Vector3(9.5,0.1,69)]]
+	for entry in entries:
+		var npc:=Node3D.new();npc.set_script(NPC_SCRIPT);npc.display_name=entry[0];npc.role=entry[1];npc.dialogue=entry[2];npc.position=entry[3];$WorldRoot.add_child(npc)
+func _interact()->void:
+	var nearest:Node3D=null;var best:=3.8
+	for n in get_tree().get_nodes_in_group("npcs"):
+		if not is_instance_valid(n):continue
+		var d:float=player.global_position.distance_to(n.global_position)
+		if d<best:best=d;nearest=n
+	if nearest==null:hud.show_notice("Nada para interagir por perto.");return
+	if nearest.role=="mercador":
+		if player.gold>=18:
+			player.gold-=18;player.potions+=1;hud.show_notice("Ivar vendeu uma poção por 18 moedas.")
+		else:hud.show_notice("Ivar: faltam moedas. Uma poção custa 18.")
+	else:hud.show_notice(nearest.display_name+": "+nearest.dialogue)
+	if nearest.role=="vigia" and quest_index==0:quest_index=1
+	_update_hud()
 func _connect_hud()->void:
 	hud.action_requested.connect(_on_action);hud.movement_changed.connect(player.set_move_input);hud.pause_requested.connect(_toggle_pause)
 func _on_action(name:String)->void:
@@ -47,9 +66,11 @@ func _on_action(name:String)->void:
 		"ESQUIVA":player.perform_dash()
 		"ESPECIAL":player.perform_special()
 		"POÇÃO":player.use_potion()
+		"INTERAGIR":_interact()
 func _on_stats_changed(hp:float,mhp:float,mana:float,mm:float)->void:hud.update_stats({"hp":hp,"max_hp":mhp,"mana":mana,"max_mana":mm})
 func _on_enemy_defeated(enemy:SivionEnemy,xp:int,gold:int)->void:
 	player.kills+=1;player.add_rewards(xp,gold);hud.show_notice("%s derrotado · +%d XP · +%d ouro"%[enemy.display_name,xp,gold])
+	if player.kills>=8 and quest_index<2:quest_index=2
 	if enemy.enemy_kind=="malachar":quest_index=4;hud.show_notice("Malachar caiu. O Coração de Cinzas é seu.")
 	_update_hud()
 func _toggle_pause()->void:
