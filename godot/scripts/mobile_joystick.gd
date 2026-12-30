@@ -10,6 +10,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	queue_redraw()
 func _gui_input(event: InputEvent) -> void:
+	accept_event()
 	if event is InputEventScreenTouch:
 		if event.pressed and pointer == -1:
 			pointer = event.index
