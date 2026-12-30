@@ -3,6 +3,7 @@ class_name KaelController
 signal stats_changed(hp:float,max_hp:float,mana:float,max_mana:float)
 signal action_used(action_name:String)
 signal player_died
+signal interact_requested
 @export var move_speed:=6.0
 @export var acceleration:=22.0
 @export var turn_speed:=13.0
@@ -27,7 +28,7 @@ var player_dead:=false
 func _ready()->void:
 	hp=max_hp; mana=max_mana
 	_bind("move_left",KEY_A); _bind("move_right",KEY_D); _bind("move_forward",KEY_W); _bind("move_back",KEY_S)
-	_bind("attack",KEY_J); _bind("dash",KEY_K); _bind("special",KEY_Q); _bind("potion",KEY_R)
+	_bind("attack",KEY_J); _bind("dash",KEY_K); _bind("special",KEY_Q); _bind("potion",KEY_R); _bind("interact",KEY_E)
 func _bind(action:StringName,key:Key)->void:
 	if not InputMap.has_action(action): InputMap.add_action(action)
 	for e in InputMap.action_get_events(action):
@@ -54,6 +55,7 @@ func _physics_process(delta:float)->void:
 	if Input.is_action_just_pressed("dash"):perform_dash()
 	if Input.is_action_just_pressed("special"):perform_special()
 	if Input.is_action_just_pressed("potion"):use_potion()
+	if Input.is_action_just_pressed("interact"):interact_requested.emit()
 func perform_attack()->void:
 	if attack_cooldown>0 or player_dead:return
 	attack_cooldown=0.38; combo=(combo+1)%3
