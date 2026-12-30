@@ -2,14 +2,15 @@ extends Node3D
 
 const SAVE_KEY := "shadow-of-sivion-save"
 const SAVE_SCHEMA_VERSION := 1
+const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 
 var save_data: Dictionary = {}
-var player: Node3D
+var player: KaelController
 
 func _ready() -> void:
 	_setup_environment()
 	_load_legacy_save()
-	_build_placeholder_world()
+	_build_world_root()
 
 func _setup_environment() -> void:
 	var environment := Environment.new()
@@ -29,7 +30,7 @@ func _setup_environment() -> void:
 	$WorldEnvironment.environment = environment
 
 func _load_legacy_save() -> void:
-	# Godot Android não pode ler o localStorage do navegador automaticamente.
+	# Android não consegue ler o localStorage do navegador automaticamente.
 	# O payload legado será importado por arquivo/compartilhamento e validado.
 	save_data = {
 		"schema_version": SAVE_SCHEMA_VERSION,
@@ -37,7 +38,7 @@ func _load_legacy_save() -> void:
 		"legacy_key": SAVE_KEY
 	}
 
-func _build_placeholder_world() -> void:
+func _build_world_root() -> void:
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = Vector2(100, 100)
 	var floor := MeshInstance3D.new()
@@ -48,25 +49,15 @@ func _build_placeholder_world() -> void:
 	floor.material_override = floor_material
 	$WorldRoot.add_child(floor)
 
-	player = Node3D.new()
-	player.name = "Kael"
-	player.position = Vector3(0, 0, 8)
+	player = PLAYER_SCENE.instantiate() as KaelController
+	player.position = Vector3(0, 0.1, 8)
 	$WorldRoot.add_child(player)
 
-	var camera := Camera3D.new()
-	camera.name = "ShoulderCamera"
-	camera.position = Vector3(0.85, 2.8, 5.5)
-	camera.rotation_degrees = Vector3(-12, 0, 0)
-	player.add_child(camera)
-	camera.current = true
-
 func save_checkpoint() -> void:
-	# Só grava depois que a migração do save e o estado do jogador estiverem validados.
 	if not save_data.has("schema_version"):
 		push_warning("Save ignorado: esquema inválido.")
 		return
-	var path := "user://shadow-of-sivion-save.json"
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	var file := FileAccess.open("user://shadow-of-sivion-save.json", FileAccess.WRITE)
 	if file == null:
 		push_error("Não foi possível gravar o save.")
 		return
