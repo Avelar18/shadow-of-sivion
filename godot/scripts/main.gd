@@ -212,6 +212,9 @@ func _load_current_save()->void:
 	player.position=Vector3(clampf(float(d.get("x",0)),-115,115),0.1,clampf(float(d.get("z",62)),-115,115))
 	player.level=maxi(1,int(d.get("level",1)));player.xp=maxi(0,int(d.get("xp",0)));player.gold=maxi(0,int(d.get("gold",0)));player.potions=maxi(0,int(d.get("potions",0)))
 	player.max_hp=maxf(1,float(d.get("maxHp",130)));player.hp=clampf(float(d.get("hp",player.max_hp)),1,player.max_hp);player.max_mana=maxf(1,float(d.get("maxMana",100)));player.mana=clampf(float(d.get("mana",player.max_mana)),0,player.max_mana)
+	var validation:=LegacySaveImporter.validate_payload(d)
+	if not validation.get("ok",false):push_warning("Save nativo inválido: "+str(validation.get("error","erro desconhecido")));return
+	d=validation.data
 	player.kills=maxi(0,int(d.get("kills",0)));quest_index=clampi(int(d.get("quest",0)),0,4);inventory=d.get("inventory",[]).duplicate(true);equipped=d.get("equipped",equipped).duplicate(true);opened_chests=d.get("chests",[]).duplicate(true);_apply_equipment_stats();current_save_loaded=true
 func _try_import_legacy()->void:
 	if current_save_loaded:return
