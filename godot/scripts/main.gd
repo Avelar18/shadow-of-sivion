@@ -10,11 +10,12 @@ var quest_index:=0
 var inventory:Array=[]
 var equipped:Dictionary={"arma":null,"armadura":null,"elmo":null}
 var opened_chests:Array=[]
+var chest_serial:=0
 var current_save_loaded:=false
-var quest_names:=["Fale com Marta, a Vigia","Derrote os guardiões da estrada","Encontre a chave da cripta","Derrote Malachar"]
+var quest_names:=["Fale com Marta, a Vigia","Derrote os guardiões da estrada","Encontre a chave da cripta","Derrote Malachar","O Eclipse foi quebrado"]
 func _ready()->void:
 	hud=$HUD
-	_setup_environment();_build_world();_spawn_player();_spawn_enemy_roster();_spawn_npcs();_connect_hud();_load_current_save();_try_import_legacy();_update_hud()
+	_setup_environment();_build_world();_spawn_player();_spawn_enemy_roster();_spawn_npcs();_spawn_chests();_connect_hud();_load_current_save();_try_import_legacy();_restore_opened_chests();_update_hud()
 func _setup_environment()->void:
 	var e:=Environment.new();e.background_mode=Environment.BG_SKY
 	var sky:=Sky.new();var m:=ProceduralSkyMaterial.new();m.sky_top_color=Color(0.025,0.035,0.09);m.sky_horizon_color=Color(0.26,0.11,0.12);m.ground_bottom_color=Color(0.02,0.02,0.035);m.ground_horizon_color=Color(0.12,0.075,0.06);sky.sky_material=m;e.sky=sky
@@ -86,11 +87,53 @@ func _spawn_enemy_roster()->void:
 func _on_boss_phase(phase:int)->void:
 	if is_instance_valid(hud):
 		hud.show_notice("Malachar entrou na fase %d!"%phase)
+func _spawn_chests()->void:
+	var spots=[["chest_road_01",Vector3(-18,0.1,10)],["chest_ruins_01",Vector3(18,0.1,-26)],["chest_crypt_01",Vector3(0,0.1,-66)]]
+	for entry in spots:
+		var chest:=SivionChest.new();chest.chest_id=entry[0];chest.position=entry[1];$WorldRoot.add_child(chest)
+func _restore_opened_chests()->void:
+	for n in get_tree().get_nodes_in_group("chests"):
+		if n is SivionChest and opened_chests.has(n.chest_id):n.opened=true
+func _spawn_loot(position:Vector3,data:Dictionary)->void:
+	var drop:=SivionLoot.new();drop.item_data=data.duplicate(true);drop.position=position+Vector3(0,0.1,0);$WorldRoot.add_child(drop)
+func _apply_equipment_stats()->void:
+	player.weapon_damage_bonus=float(equipped.get("arma",{}).get("damage",0.0)) if equipped.get("arma") is Dictionary else 0.0
+	player.armor_defense=float(equipped.get("armadura",{}).get("defense",0.0)) if equipped.get("armadura") is Dictionary else 0.0
+func _equip_item(data:Dictionary)->void:
+	var slot:=str(data.get("slot",""))
+	if not equipped.has(slot):return
+	equipped[slot]=data.duplicate(true)
+	player.weapon_damage_bonus=float(equipped.get("arma",{}).get("damage",0.0)) if equipped.get("arma") is Dictionary else 0.0
+	player.armor_defense=float(equipped.get("armadura",{}).get("defense",0.0)) if equipped.get("armadura") is Dictionary else 0.0
 func _spawn_npcs()->void:
 	var entries=[["Marta, a Vigia","vigia","Kael, a estrada ao norte foi tomada. Investigue a cripta e encontre a chave." ,Vector3(3.5,0.1,55)],["Ivar, o Mercador","mercador","Tenho poções para vender. Uma poção custa 18 moedas. Use o botão E para negociar.",Vector3(-9.5,0.1,43)],["Bruno, o Ferreiro","ferreiro","Sua lâmina precisa de cuidado. Ainda estou preparando a forja.",Vector3(9.5,0.1,43)],["Lia, a Alquimista","alquimista","As cinzas guardam energia. Volte se precisar de poções.",Vector3(-9.5,0.1,69)],["Tomé, o Taberneiro","taberneiro","Sente-se um pouco, exilado. A noite será longa.",Vector3(9.5,0.1,69)]]
 	for entry in entries:
 		var npc:=SivionNPC.new();npc.display_name=entry[0];npc.role=entry[1];npc.dialogue=entry[2];npc.position=entry[3];$WorldRoot.add_child(npc)
 func _interact()->void:
+	var nearest_loot:SivionLoot=null;var loot_distance:=3.2
+	for item in get_tree().get_nodes_in_group("loot"):
+		if not is_instance_valid(item):continue
+		var d:float=player.global_position.distance_to(item.global_position)
+		if d<loot_distance:loot_distance=d;nearest_loot=item
+	if nearest_loot!=null:
+		var data:Dictionary=nearest_loot.item_data
+		if str(data.get("type",""))=="gold":player.gold+=int(data.get("amount",0))
+		else:
+			inventory.append(data.duplicate(true))
+			if str(data.get("slot","")) in ["arma","armadura","elmo"]:_equip_item(data)
+		hud.show_notice("Coletado: "+str(data.get("name","Item")))
+		nearest_loot.queue_free();_update_hud();return
+	var nearest_chest:SivionChest=null;var chest_distance:=3.8
+	for item in get_tree().get_nodes_in_group("chests"):
+		if not is_instance_valid(item) or not item is SivionChest:continue
+		var d:float=player.global_position.distance_to(item.global_position)
+		if d<chest_distance:chest_distance=d;nearest_chest=item
+	if nearest_chest!=null:
+		if not nearest_chest.open():hud.show_notice("Este baú já está vazio.");return
+		opened_chests.append(nearest_chest.chest_id)
+		var reward:Dictionary={"name":"Chave da Cripta" if nearest_chest.chest_id=="chest_crypt_01" else "Relíquia de Valdris","type":"equipment","slot":"arma" if nearest_chest.chest_id=="chest_road_01" else "elmo","damage":12.0 if nearest_chest.chest_id=="chest_road_01" else 0.0,"defense":8.0 if nearest_chest.chest_id!="chest_road_01" else 0.0}
+		if nearest_chest.chest_id=="chest_crypt_01":reward={"name":"Chave da Cripta","type":"quest","slot":"quest","damage":0.0,"defense":0.0};quest_index=3
+		_spawn_loot(nearest_chest.global_position+Vector3(0,0.7,0),reward);hud.show_notice("Baú aberto. Um item apareceu.");_update_hud();return
 	var nearest:SivionNPC=null;var best:=3.8
 	for n in get_tree().get_nodes_in_group("npcs"):
 		if not is_instance_valid(n):continue
@@ -121,6 +164,10 @@ func _on_enemy_defeated(enemy:SivionEnemy,xp:int,gold:int)->void:
 	if player.kills>=8 and quest_index<2:quest_index=2
 	if player.kills>=12 and quest_index<3:quest_index=3
 	if enemy.enemy_kind=="malachar":quest_index=4;hud.show_notice("Malachar caiu. O Coração de Cinzas é seu.")
+	var loot_roll:=randi_range(0,99)
+	if loot_roll<25:_spawn_loot(enemy.global_position,{"name":"Fragmento de Cinzas","type":"equipment","slot":"arma","damage":randi_range(3,8),"defense":0})
+	elif loot_roll<48:_spawn_loot(enemy.global_position,{"name":"Selo de Valdris","type":"equipment","slot":"armadura","damage":0,"defense":randi_range(2,6)})
+	elif loot_roll<78:_spawn_loot(enemy.global_position,{"name":"Ouro","type":"gold","amount":randi_range(8,22)})
 	_update_hud()
 func _toggle_pause()->void:
 	get_tree().paused=not get_tree().paused;hud.show_notice("Jogo pausado" if get_tree().paused else "Retomando Valdris")
@@ -161,7 +208,7 @@ func _load_current_save()->void:
 	player.position=Vector3(clampf(float(d.get("x",0)),-115,115),0.1,clampf(float(d.get("z",62)),-115,115))
 	player.level=maxi(1,int(d.get("level",1)));player.xp=maxi(0,int(d.get("xp",0)));player.gold=maxi(0,int(d.get("gold",0)));player.potions=maxi(0,int(d.get("potions",0)))
 	player.max_hp=maxf(1,float(d.get("maxHp",130)));player.hp=clampf(float(d.get("hp",player.max_hp)),1,player.max_hp);player.max_mana=maxf(1,float(d.get("maxMana",100)));player.mana=clampf(float(d.get("mana",player.max_mana)),0,player.max_mana)
-	player.kills=maxi(0,int(d.get("kills",0)));quest_index=clampi(int(d.get("quest",0)),0,4);inventory=d.get("inventory",[]).duplicate(true);equipped=d.get("equipped",equipped).duplicate(true);opened_chests=d.get("chests",[]).duplicate(true);current_save_loaded=true
+	player.kills=maxi(0,int(d.get("kills",0)));quest_index=clampi(int(d.get("quest",0)),0,4);inventory=d.get("inventory",[]).duplicate(true);equipped=d.get("equipped",equipped).duplicate(true);opened_chests=d.get("chests",[]).duplicate(true);_apply_equipment_stats();current_save_loaded=true
 func _try_import_legacy()->void:
 	if current_save_loaded:return
 	if not FileAccess.file_exists(LEGACY_PATH):return
@@ -169,4 +216,4 @@ func _try_import_legacy()->void:
 	if f==null:return
 	var result:=LegacySaveImporter.parse_legacy_envelope(f.get_as_text());f.close()
 	if not result.ok:hud.show_notice("Save antigo inválido: "+str(result.error));return
-	var d:Dictionary=result.data;player.position=Vector3(float(d.x),0.1,float(d.z));player.level=int(d.level);player.xp=int(d.xp);player.gold=int(d.gold);player.potions=int(d.potions);player.hp=float(d.hp);player.max_hp=float(d.maxHp);player.max_mana=float(d.maxMana);player.mana=float(d.get("mana",player.max_mana));quest_index=int(d.quest);player.kills=int(d.kills);inventory=d.inventory.duplicate(true);equipped=d.equipped.duplicate(true);opened_chests=d.chests.duplicate(true);save_checkpoint();hud.show_notice("Save legado importado com sucesso.")
+	var d:Dictionary=result.data;player.position=Vector3(float(d.x),0.1,float(d.z));player.level=int(d.level);player.xp=int(d.xp);player.gold=int(d.gold);player.potions=int(d.potions);player.hp=float(d.hp);player.max_hp=float(d.maxHp);player.max_mana=float(d.maxMana);player.mana=float(d.get("mana",player.max_mana));quest_index=int(d.quest);player.kills=int(d.kills);inventory=d.inventory.duplicate(true);equipped=d.equipped.duplicate(true);opened_chests=d.chests.duplicate(true);_apply_equipment_stats();save_checkpoint();hud.show_notice("Save legado importado com sucesso.")
