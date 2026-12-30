@@ -22,6 +22,8 @@ var xp:=0
 var gold:=36
 var potions:=3
 var kills:=0
+var weapon_damage_bonus:=0.0
+var armor_defense:=0.0
 var combo:=0
 var player_dead:=false
 @onready var camera_pivot:Node3D=$CameraPivot
@@ -65,7 +67,7 @@ func perform_attack()->void:
 		if global_position.distance_to(enemy.global_position)<=3.1:
 			var toward:Vector3=(enemy.global_position-global_position).normalized()
 			if (-global_transform.basis.z).dot(toward)>-0.15:
-				enemy.receive_damage(34.0+level*4.0+combo*7.0); hits+=1
+				enemy.receive_damage(34.0+level*4.0+combo*7.0+weapon_damage_bonus); hits+=1
 	action_used.emit("Golpe acertou %d alvo(s)"%hits if hits>0 else "Ataque")
 func perform_dash()->void:
 	if dash_cooldown>0:return
@@ -82,7 +84,7 @@ func perform_special()->void:
 	var hits:=0
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(enemy) and global_position.distance_to(enemy.global_position)<=6.5:
-			enemy.receive_damage(82.0+level*8.0);hits+=1
+			enemy.receive_damage(82.0+level*8.0+weapon_damage_bonus*1.5);hits+=1
 	stats_changed.emit(hp,max_hp,mana,max_mana);action_used.emit("Explosão de cinzas · %d atingidos"%hits)
 func use_potion()->void:
 	if potion_cooldown>0 or potions<=0 or hp>=max_hp:return
@@ -90,7 +92,7 @@ func use_potion()->void:
 	stats_changed.emit(hp,max_hp,mana,max_mana);action_used.emit("Poção consumida")
 func receive_damage(amount:float)->void:
 	if invulnerable>0 or player_dead:return
-	hp=maxf(0,hp-amount);stats_changed.emit(hp,max_hp,mana,max_mana)
+	hp=maxf(0,hp-maxf(1.0,amount-armor_defense));stats_changed.emit(hp,max_hp,mana,max_mana)
 	if hp<=0:player_dead=true;player_died.emit()
 func add_rewards(gained_xp:int,gained_gold:int)->void:
 	xp+=gained_xp;gold+=gained_gold
