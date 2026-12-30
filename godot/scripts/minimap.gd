@@ -17,7 +17,7 @@ func _draw()->void:
 		var offset:=float(i)*radius*0.42
 		draw_line(Vector2(center.x+offset,center.y-radius),Vector2(center.x+offset,center.y+radius),Color(0.35,0.34,0.32,0.22),1)
 		draw_line(Vector2(center.x-radius,center.y+offset),Vector2(center.x+radius,center.y+offset),Color(0.35,0.34,0.32,0.22),1)
-	var scale:=radius/38.0
+	var scale:=radius/125.0
 	for p in enemy_positions:
 		var relative:Vector2=(p-player_position)*scale
 		if relative.length()<radius-5:draw_circle(center+relative,2.6,Color(0.85,0.20,0.14))
