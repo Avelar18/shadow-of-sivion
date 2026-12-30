@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/mobile_quality.gd" id="2_quality"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3_hud"]
 
 [node name="ShadowOfSivion" type="Node3D"]
 script = ExtResource("1_main")
@@ -19,3 +20,5 @@ directional_shadow_mode = 1
 script = ExtResource("2_quality")
 
 [node name="WorldRoot" type="Node3D" parent="."]
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
