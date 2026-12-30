@@ -37,11 +37,57 @@ func _build_world()->void:
 func _spawn_player()->void:
 	player=PLAYER_SCENE.instantiate() as KaelController;player.position=Vector3(0,0.1,62);$WorldRoot.add_child(player);player.stats_changed.connect(_on_stats_changed);player.action_used.connect(func(msg:String):hud.show_notice(msg));player.player_died.connect(func():hud.show_notice("Kael caiu. Recarregue o último marco."));player.interact_requested.connect(_interact)
 func _spawn_enemy_roster()->void:
-	var roster=[["cultista","Cultista do Eclipse",70,9,3.1,11.0,26,-12,-7,2],["esqueleto","Esqueleto de Valdris",95,12,3.4,1.9,30,12,-20,3],["lobo","Lobo das Cinzas",60,10,5.6,1.7,24,-34,8,2],["aranha","Aranha da Cripta",55,8,4.6,1.8,24,-44,-22,4],["golem","Golem de Pedra Negra",340,26,2.0,3.0,90,-66,-36,6],["espectro","Espectro Faminto",85,11,3.8,2.1,38,42,-16,5],["cavaleiro","Cavaleiro Caído",260,20,3.6,2.2,80,64,-42,7],["morcego","Morcego do Eclipse",42,7,6.2,1.6,18,38,28,3],["cultista","Cultista do Eclipse",70,9,3.1,11.0,26,20,-42,4],["esqueleto","Esqueleto de Valdris",95,12,3.4,1.9,30,-18,-36,4],["aranha","Aranha da Cripta",55,8,4.6,1.8,24,72,12,5],["lobo","Lobo das Cinzas",60,10,5.6,1.7,24,-72,26,4],["cavaleiro","Guardião da Cripta",260,20,3.6,2.2,120,0,-58,8],["malachar","Malachar, o Devorador",2400,30,3.3,3.4,600,0,-104,10],["golem","Golem Vampírico",340,26,2.0,3.0,90,-84,-48,7],["cavaleiro","Cavaleiro Flamejante",260,20,3.6,2.2,80,82,36,7]]
+	var roster=[
+		["cultista","Cultista do Eclipse",70,9,3.1,11.0,26,-12,-7,2],
+		["esqueleto","Esqueleto de Valdris",95,12,3.4,1.9,30,12,-20,3],
+		["lobo","Lobo das Cinzas",60,10,5.6,1.7,24,-34,8,2],
+		["aranha","Aranha da Cripta",55,8,4.6,1.8,24,-44,-22,4],
+		["golem","Golem de Pedra Negra",340,26,2.0,3.0,90,-66,-36,6],
+		["espectro","Espectro Faminto",85,11,3.8,2.1,38,42,-16,5],
+		["cavaleiro","Cavaleiro Caído",260,20,3.6,2.2,80,64,-42,7],
+		["morcego","Morcego do Eclipse",42,7,6.2,1.6,18,38,28,3],
+		["cultista","Cultista do Eclipse",70,9,3.1,11.0,26,20,-42,4],
+		["esqueleto","Esqueleto de Valdris",95,12,3.4,1.9,30,-18,-36,4],
+		["aranha","Aranha da Cripta",55,8,4.6,1.8,24,72,12,5],
+		["lobo","Lobo das Cinzas",60,10,5.6,1.7,24,-72,26,4],
+		["cavaleiro","Guardião da Cripta",260,20,3.6,2.2,120,0,-58,8],
+		["malachar","Malachar, o Devorador",2400,30,3.3,3.4,600,0,-104,10],
+		["golem","Golem Vampírico",340,26,2.0,3.0,90,-84,-48,7],
+		["cavaleiro","Cavaleiro Flamejante",260,20,3.6,2.2,80,82,36,7]
+	]
 	for r in roster:
-		var enemy:=CharacterBody3D.new();enemy.set_script(ENEMY_SCRIPT);enemy.enemy_kind=r[0];enemy.display_name=r[1];enemy.max_hp=float(r[2])*(1+float(r[9]-1)*0.22);enemy.damage=float(r[3])*(1+float(r[9]-1)*0.14);enemy.move_speed=float(r[4]);enemy.attack_range=float(r[5]);enemy.reward_xp=int(r[6]);enemy.reward_gold=6+int(r[9])*3;enemy.level=int(r[9]);enemy.is_boss=r[0]=="malachar";if r[1]=="Golem Vampírico":enemy.elite_affix="Vampírico";enemy.max_hp*=2.6;enemy.damage*=1.35;enemy.reward_xp*=3;enemy.reward_gold*=4
-		if r[1]=="Cavaleiro Flamejante":enemy.elite_affix="Flamejante";enemy.max_hp*=2.6;enemy.damage*=1.35;enemy.reward_xp*=3;enemy.reward_gold*=4
-		enemy.position=Vector3(float(r[7]),0.1,float(r[8]));enemy.player=player;enemy.defeated.connect(_on_enemy_defeated);enemy.phase_changed.connect(func(phase:int):hud.show_notice("Malachar entrou na fase %d!"%phase) if is_instance_valid(hud) else null);$WorldRoot.add_child(enemy)
+		var enemy:=CharacterBody3D.new()
+		enemy.set_script(ENEMY_SCRIPT)
+		enemy.enemy_kind=r[0]
+		enemy.display_name=r[1]
+		enemy.max_hp=float(r[2])*(1.0+float(r[9]-1)*0.22)
+		enemy.damage=float(r[3])*(1.0+float(r[9]-1)*0.14)
+		enemy.move_speed=float(r[4])
+		enemy.attack_range=float(r[5])
+		enemy.reward_xp=int(r[6])
+		enemy.reward_gold=6+int(r[9])*3
+		enemy.level=int(r[9])
+		enemy.is_boss=r[0]=="malachar"
+		if r[1]=="Golem Vampírico":
+			enemy.elite_affix="Vampírico"
+			enemy.max_hp*=2.6
+			enemy.damage*=1.35
+			enemy.reward_xp*=3
+			enemy.reward_gold*=4
+		elif r[1]=="Cavaleiro Flamejante":
+			enemy.elite_affix="Flamejante"
+			enemy.max_hp*=2.6
+			enemy.damage*=1.35
+			enemy.reward_xp*=3
+			enemy.reward_gold*=4
+		enemy.position=Vector3(float(r[7]),0.1,float(r[8]))
+		enemy.player=player
+		enemy.defeated.connect(_on_enemy_defeated)
+		enemy.phase_changed.connect(_on_boss_phase)
+		$WorldRoot.add_child(enemy)
+func _on_boss_phase(phase:int)->void:
+	if is_instance_valid(hud):
+		hud.show_notice("Malachar entrou na fase %d!"%phase)
 func _spawn_npcs()->void:
 	var entries=[["Marta, a Vigia","vigia","Kael, a estrada ao norte foi tomada. Investigue a cripta e encontre a chave." ,Vector3(3.5,0.1,55)],["Ivar, o Mercador","mercador","Tenho poções para vender. Uma poção custa 18 moedas. Use o botão E para negociar.",Vector3(-9.5,43*0.0+0.1,43)],["Bruno, o Ferreiro","ferreiro","Sua lâmina precisa de cuidado. Ainda estou preparando a forja.",Vector3(9.5,0.1,43)],["Lia, a Alquimista","alquimista","As cinzas guardam energia. Volte se precisar de poções.",Vector3(-9.5,0.1,69)],["Tomé, o Taberneiro","taberneiro","Sente-se um pouco, exilado. A noite será longa.",Vector3(9.5,0.1,69)]]
 	for entry in entries:
