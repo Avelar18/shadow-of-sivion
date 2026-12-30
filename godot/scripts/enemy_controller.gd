@@ -25,6 +25,7 @@ var target: Node3D
 var player: Node3D
 var health_bar:MeshInstance3D
 var body_material:StandardMaterial3D
+var original_body_color:=Color.WHITE
 
 func _ready() -> void:
 	hp = max_hp
@@ -49,6 +50,7 @@ func _build_visual() -> void:
 		material.emission = material.albedo_color * 0.45
 	body.material_override = material
 	body_material=material
+	original_body_color=material.albedo_color
 	add_child(body)
 	var collider := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -72,11 +74,16 @@ func receive_damage(amount: float) -> void:
 	if dead: return
 	hp = maxf(0.0, hp - amount)
 	if is_instance_valid(health_bar):health_bar.scale.x=maxf(0.015,hp/max_hp)
-	if is_instance_valid(body_material):body_material.albedo_color=body_material.albedo_color.lightened(0.28);get_tree().create_timer(0.07).timeout.connect(func():if is_instance_valid(body_material):body_material.albedo_color=body_material.albedo_color.darkened(0.18))
+	if is_instance_valid(body_material):
+		body_material.albedo_color=original_body_color.lightened(0.55)
+		get_tree().create_timer(0.09).timeout.connect(_restore_body_color)
 	if hp <= 0.0:
 		dead = true
 		defeated.emit(self, reward_xp, reward_gold)
 		queue_free()
+
+func _restore_body_color()->void:
+	if is_instance_valid(body_material):body_material.albedo_color=original_body_color
 
 func _physics_process(delta: float) -> void:
 	if dead or not is_instance_valid(player): return
