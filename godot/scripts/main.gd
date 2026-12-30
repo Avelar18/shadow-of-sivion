@@ -11,6 +11,7 @@ var inventory:Array=[]
 var equipped:Dictionary={"arma":null,"armadura":null,"elmo":null}
 var opened_chests:Array=[]
 var current_save_loaded:=false
+var last_checkpoint_position:=Vector3(0,0.1,62)
 var quest_names:=["Fale com Marta, a Vigia","Derrote os guardiões da estrada","Encontre a chave da cripta","Derrote Malachar","O Eclipse foi quebrado"]
 func _ready()->void:
 	hud=$HUD
@@ -70,7 +71,7 @@ func _build_world()->void:
 	crown_node.material_override=leaves
 	$WorldRoot.add_child(crown_node)
 func _spawn_player()->void:
-	player=PLAYER_SCENE.instantiate() as KaelController;player.position=Vector3(0,0.1,62);$WorldRoot.add_child(player);player.stats_changed.connect(_on_stats_changed);player.action_used.connect(func(msg:String):hud.show_notice(msg));player.interact_requested.connect(_interact)
+	player=PLAYER_SCENE.instantiate() as KaelController;player.position=last_checkpoint_position;$WorldRoot.add_child(player);player.stats_changed.connect(_on_stats_changed);player.action_used.connect(func(msg:String):hud.show_notice(msg));player.interact_requested.connect(_interact)
 func _spawn_enemy_roster()->void:
 	var roster=[
 		["cultista","Cultista do Eclipse",70,9,3.1,11.0,26,-12,-7,2],
@@ -184,6 +185,7 @@ func _interact()->void:
 		else:hud.show_notice("Ivar: faltam moedas. Uma poção custa 18.")
 	else:hud.show_notice(nearest.display_name+": "+nearest.dialogue)
 	if nearest.role=="vigia" and quest_index==0:quest_index=1
+	last_checkpoint_position=player.global_position
 	save_checkpoint();_update_hud()
 func _connect_hud()->void:
 	hud.action_requested.connect(_on_action);hud.movement_changed.connect(player.set_move_input);hud.pause_requested.connect(_toggle_pause);hud.respawn_requested.connect(_respawn_player);player.player_died.connect(_on_player_died)
@@ -252,7 +254,9 @@ func _update_hud()->void:
 	hud.update_world({"target":target,"quest":quest_names[mini(quest_index,quest_names.size()-1)],"hint":"Norte · Cripta","distance":roundi(player.global_position.distance_to(Vector3(0,0,-58))),"gold":player.gold,"level":player.level,"player_pos":Vector2(player.global_position.x,player.global_position.z),"enemy_positions":enemy_positions,"quest_pos":Vector2(0,-58)})
 	hud.update_cooldowns(player.get_cooldowns());hud.update_stats({"hp":player.hp,"max_hp":player.max_hp,"mana":player.mana,"max_mana":player.max_mana})
 func save_checkpoint()->void:
-	var data:={"schema_version":2,"x":player.global_position.x,"z":player.global_position.z,"level":player.level,"xp":player.xp,"gold":player.gold,"potions":player.potions,"hp":player.hp,"maxHp":player.max_hp,"maxMana":player.max_mana,"mana":player.mana,"quest":quest_index,"kills":player.kills,"inventory":inventory,"equipped":equipped,"chests":opened_chests,"ending":null}
+	if not is_instance_valid(player):return
+	last_checkpoint_position=player.global_position
+	var data:={"schema_version":2,"x":player.global_position.x,"z":player.global_position.z,"checkpoint_x":last_checkpoint_position.x,"checkpoint_z":last_checkpoint_position.z,"level":player.level,"xp":player.xp,"gold":player.gold,"potions":player.potions,"hp":player.hp,"maxHp":player.max_hp,"maxMana":player.max_mana,"mana":player.mana,"quest":quest_index,"kills":player.kills,"inventory":inventory,"equipped":equipped,"chests":opened_chests,"ending":null}
 	var f:=FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if f==null:push_error("Falha ao gravar save: "+str(FileAccess.get_open_error()));return
 	f.store_string(JSON.stringify(data));f.close();current_save_loaded=true
@@ -277,6 +281,7 @@ func _load_current_save()->void:
 		return
 	d=validation.data
 	player.position=Vector3(float(d.x),0.1,float(d.z))
+	last_checkpoint_position=Vector3(float(d.get("checkpoint_x",d.x)),0.1,float(d.get("checkpoint_z",d.z)))
 	player.level=int(d.level);player.xp=int(d.xp);player.gold=int(d.gold);player.potions=int(d.potions)
 	player.max_hp=float(d.maxHp);player.hp=float(d.hp);player.max_mana=float(d.maxMana);player.mana=float(d.mana)
 	player.kills=int(d.kills)
@@ -294,4 +299,4 @@ func _try_import_legacy()->void:
 	if f==null:return
 	var result:=LegacySaveImporter.parse_legacy_envelope(f.get_as_text());f.close()
 	if not result.ok:hud.show_notice("Save antigo inválido: "+str(result.error));return
-	var d:Dictionary=result.data;player.position=Vector3(float(d.x),0.1,float(d.z));player.level=int(d.level);player.xp=int(d.xp);player.gold=int(d.gold);player.potions=int(d.potions);player.hp=float(d.hp);player.max_hp=float(d.maxHp);player.max_mana=float(d.maxMana);player.mana=float(d.get("mana",player.max_mana));quest_index=int(d.quest);player.kills=int(d.kills);inventory=d.inventory.duplicate(true);equipped=d.equipped.duplicate(true);opened_chests=d.chests.duplicate(true);_apply_equipment_stats();save_checkpoint();hud.show_notice("Save legado importado com sucesso.")
+	var d:Dictionary=result.data;player.position=Vector3(float(d.x),0.1,float(d.z));last_checkpoint_position=player.position;player.level=int(d.level);player.xp=int(d.xp);player.gold=int(d.gold);player.potions=int(d.potions);player.hp=float(d.hp);player.max_hp=float(d.maxHp);player.max_mana=float(d.maxMana);player.mana=float(d.get("mana",player.max_mana));quest_index=int(d.quest);player.kills=int(d.kills);inventory=d.inventory.duplicate(true);equipped=d.equipped.duplicate(true);opened_chests=d.chests.duplicate(true);_apply_equipment_stats();save_checkpoint();hud.show_notice("Save legado importado com sucesso.")
