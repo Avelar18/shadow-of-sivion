@@ -14,6 +14,7 @@ var notice_label:Label
 var notice_timer:Timer
 var cooldown_buttons:Dictionary={}
 var joystick:MobileJoystick
+var minimap:SivionMinimap
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	_build()
@@ -28,6 +29,7 @@ func _build()->void:
 	var info:=HBoxContainer.new();info.offset_left=10;info.offset_top=10;info.offset_right=240;info.offset_bottom=42;root.add_child(info)
 	gold_label=_label("✦ 36");info.add_child(_panel_with(gold_label))
 	level_label=_label("KAEL · NV 1");info.add_child(_panel_with(level_label))
+	var interact:=Button.new();interact.text="E";interact.custom_minimum_size=Vector2(36,30);interact.pressed.connect(func():action_requested.emit("INTERAGIR"));info.add_child(interact)
 	notice_label=_label("");notice_label.anchor_top=0.42;notice_label.offset_left=12;notice_label.offset_top=0;notice_label.offset_right=290;notice_label.offset_bottom=48;notice_label.add_theme_color_override("font_color",Color(1,0.82,0.48));notice_label.add_theme_font_size_override("font_size",15);root.add_child(notice_label)
 	notice_timer=Timer.new();notice_timer.one_shot=true;notice_timer.timeout.connect(func():notice_label.text="");add_child(notice_timer)
 	hp_label=_orb(root,"VIDA",false,Color(0.68,0.08,0.06));mana_label=_orb(root,"ENERGIA",true,Color(0.25,0.16,0.68))
@@ -55,6 +57,7 @@ func update_stats(d:Dictionary)->void:
 	hp_label.text="VIDA\n%d / %d"%[roundi(d.hp),roundi(d.max_hp)];mana_label.text="ENERGIA\n%d / %d"%[roundi(d.mana),roundi(d.max_mana)]
 func update_world(d:Dictionary)->void:
 	target_label.text="ALVO: "+str(d.get("target","nenhum"));quest_label.text="MISSÃO · "+str(d.get("quest","Investigue a cripta"));quest_distance.text="➤ "+str(d.get("hint","Siga para o norte"))+" · "+str(d.get("distance","--"))+" m";gold_label.text="✦ "+str(d.get("gold",0));level_label.text="KAEL · NV "+str(d.get("level",1))
+	if minimap!=null:minimap.set_world(d.get("player_pos",Vector2.ZERO),d.get("enemy_positions",[]),d.get("quest_pos",Vector2(0,-58)))
 func update_cooldowns(d:Dictionary)->void:
 	for key in d:
 		if cooldown_buttons.has(key):
