@@ -16,7 +16,21 @@ static func validate_payload(data:Dictionary)->Dictionary:
 		if not data.has(key):return {"ok":false,"error":"Campo obrigatório ausente: %s"%key}
 	if typeof(data.inventory)!=TYPE_ARRAY or typeof(data.equipped)!=TYPE_DICTIONARY or typeof(data.chests)!=TYPE_ARRAY:return {"ok":false,"error":"Estrutura do inventário inválida."}
 	for key in ["x","z","level","xp","gold","potions","hp","maxHp","maxMana","quest","kills"]:
-		if not (data[key] is int or data[key] is float) or not is_finite(float(data[key])):return {"ok":false,"error":"Valor numérico inválido: %s"%key}
+		if not (data[key] is int or data[key] is float) or not is_finite(float(data[key])):
+			return {"ok":false,"error":"Valor numérico inválido: %s"%key}
+	if float(data.maxHp)<=0.0 or float(data.maxMana)<=0.0:
+		return {"ok":false,"error":"Atributos máximos precisam ser positivos."}
+	if data.inventory.size()>5000 or data.chests.size()>500:
+		return {"ok":false,"error":"Save excede os limites de conteúdo."}
+	for item in data.inventory:
+		if typeof(item)!=TYPE_DICTIONARY:
+			return {"ok":false,"error":"Item de inventário inválido."}
+	for chest_id in data.chests:
+		if typeof(chest_id)!=TYPE_STRING:
+			return {"ok":false,"error":"Identificador de baú inválido."}
+	for slot in ["arma","armadura","elmo"]:
+		if data.equipped.has(slot) and data.equipped[slot]!=null and typeof(data.equipped[slot])!=TYPE_DICTIONARY:
+			return {"ok":false,"error":"Equipamento inválido no espaço: %s"%slot}
 	var max_hp:=maxf(1.0,float(data.maxHp))
 	var max_mana:=maxf(1.0,float(data.maxMana))
 	var migrated:=data.duplicate(true)
@@ -32,6 +46,7 @@ static func validate_payload(data:Dictionary)->Dictionary:
 	migrated["maxHp"]=max_hp
 	migrated["maxMana"]=max_mana
 	migrated["mana"]=clampf(float(data.get("mana",max_mana)),0.0,max_mana)
+	if not (data.get("mana",max_mana) is int or data.get("mana",max_mana) is float) or not is_finite(float(data.get("mana",max_mana))):return {"ok":false,"error":"Valor de energia inválido."}
 	migrated["quest"]=clampi(int(data.quest),0,4)
 	migrated["kills"]=clampi(int(data.kills),0,2147483647)
 	if typeof(migrated.get("loot",[]))!=TYPE_ARRAY:return {"ok":false,"error":"Estrutura de loot inválida."}
