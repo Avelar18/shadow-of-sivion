@@ -23,6 +23,7 @@ func _run()->void:
 	game.add_child(chest)
 	assert(chest.open(),"Baú não abriu na primeira interação.")
 	assert(not chest.open(),"Baú abriu duas vezes.")
+	assert(chest.opened,"Estado do baú não foi persistido na instância.")
 	chest.queue_free()
 	game.queue_free()
 	await process_frame
