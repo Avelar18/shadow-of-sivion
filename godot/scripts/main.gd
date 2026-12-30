@@ -63,12 +63,14 @@ func _build_world()->void:
 	var bark:=StandardMaterial3D.new()
 	bark.albedo_color=Color(0.20,0.12,0.09)
 	trunk_node.material_override=bark
+	trunk_node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	$WorldRoot.add_child(trunk_node)
 	var crown_node:=MultiMeshInstance3D.new()
 	crown_node.multimesh=crowns
 	var leaves:=StandardMaterial3D.new()
 	leaves.albedo_color=Color(0.12,0.19,0.15)
 	crown_node.material_override=leaves
+	crown_node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	$WorldRoot.add_child(crown_node)
 func _spawn_player()->void:
 	player=PLAYER_SCENE.instantiate() as KaelController;player.position=last_checkpoint_position;$WorldRoot.add_child(player);player.stats_changed.connect(_on_stats_changed);player.action_used.connect(func(msg:String):hud.show_notice(msg));player.interact_requested.connect(_interact)
@@ -255,7 +257,7 @@ func _update_hud()->void:
 	hud.update_cooldowns(player.get_cooldowns());hud.update_stats({"hp":player.hp,"max_hp":player.max_hp,"mana":player.mana,"max_mana":player.max_mana})
 func save_checkpoint()->void:
 	if not is_instance_valid(player):return
-	last_checkpoint_position=player.global_position
+	if not player.player_dead:last_checkpoint_position=player.global_position
 	var data:={"schema_version":2,"x":player.global_position.x,"z":player.global_position.z,"checkpoint_x":last_checkpoint_position.x,"checkpoint_z":last_checkpoint_position.z,"level":player.level,"xp":player.xp,"gold":player.gold,"potions":player.potions,"hp":player.hp,"maxHp":player.max_hp,"maxMana":player.max_mana,"mana":player.mana,"quest":quest_index,"kills":player.kills,"inventory":inventory,"equipped":equipped,"chests":opened_chests,"ending":null}
 	var f:=FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if f==null:push_error("Falha ao gravar save: "+str(FileAccess.get_open_error()));return
