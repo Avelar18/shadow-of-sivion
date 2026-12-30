@@ -2,6 +2,7 @@ extends CharacterBody3D
 class_name SivionEnemy
 
 signal defeated(enemy: SivionEnemy, reward_xp: int, reward_gold: int)
+signal phase_changed(phase: int)
 
 @export var enemy_kind := "esqueleto"
 @export var display_name := "Esqueleto de Valdris"
@@ -18,6 +19,7 @@ var hp := 95.0
 var attack_timer := 0.0
 var windup := 0.0
 var dead := false
+var boss_phase := 1
 var home_position := Vector3.ZERO
 var target: Node3D
 var player: Node3D
@@ -37,6 +39,7 @@ func _build_visual() -> void:
 	var material := StandardMaterial3D.new()
 	var palette := {"cultista": Color(0.24,0.13,0.35), "esqueleto": Color(0.72,0.68,0.55), "lobo": Color(0.30,0.25,0.22), "aranha": Color(0.20,0.12,0.12), "golem": Color(0.28,0.31,0.34), "espectro": Color(0.22,0.55,0.62), "cavaleiro": Color(0.18,0.17,0.24), "morcego": Color(0.28,0.15,0.35), "malachar": Color(0.25,0.08,0.12)}
 	material.albedo_color = palette.get(enemy_kind, Color(0.5,0.2,0.2))
+	if not elite_affix.is_empty(): material.albedo_color = material.albedo_color.lightened(0.22)
 	material.roughness = 0.82
 	if enemy_kind == "espectro" or enemy_kind == "malachar":
 		material.emission_enabled = true
@@ -71,6 +74,17 @@ func receive_damage(amount: float) -> void:
 func _physics_process(delta: float) -> void:
 	if dead or not is_instance_valid(player): return
 	attack_timer = maxf(0.0, attack_timer - delta)
+	if is_boss:
+		if hp <= max_hp * 0.66 and boss_phase == 1:
+			boss_phase = 2
+			move_speed *= 1.18
+			damage *= 1.2
+			phase_changed.emit(boss_phase)
+		elif hp <= max_hp * 0.33 and boss_phase == 2:
+			boss_phase = 3
+			move_speed *= 1.25
+			damage *= 1.3
+			phase_changed.emit(boss_phase)
 	var distance := global_position.distance_to(player.global_position)
 	if distance > 24.0: return
 	if distance > attack_range:
@@ -85,7 +99,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, move_speed * 4.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, move_speed * 4.0 * delta)
 		if attack_timer <= 0.0:
-			attack_timer = 1.25 if not is_boss else 0.9
+			attack_timer = 1.25 if not is_boss else (0.65 if boss_phase == 3 else 0.9)
 			if player.has_method("receive_damage"):
 				player.receive_damage(damage * (1.0 if not is_boss else 1.3))
 	if not is_on_floor(): velocity.y -= 18.0 * delta
