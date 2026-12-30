@@ -79,6 +79,7 @@ func perform_dash()->void:
 	velocity.x=dir.normalized().x*15; velocity.z=dir.normalized().z*15
 	action_used.emit("Esquiva")
 func perform_special()->void:
+	if player_dead:return
 	if special_cooldown>0 or mana<30:action_used.emit("Energia insuficiente");return
 	mana-=30; special_cooldown=7
 	var hits:=0
@@ -92,6 +93,7 @@ func use_potion()->void:
 	stats_changed.emit(hp,max_hp,mana,max_mana);action_used.emit("Poção consumida")
 func receive_damage(amount:float)->void:
 	if invulnerable>0 or player_dead:return
+	amount=maxf(0.0,amount)
 	hp=maxf(0,hp-maxf(1.0,amount-armor_defense));stats_changed.emit(hp,max_hp,mana,max_mana)
 	if hp<=0:player_dead=true;player_died.emit()
 func add_rewards(gained_xp:int,gained_gold:int)->void:
