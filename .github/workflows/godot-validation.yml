@@ -21,6 +21,9 @@ concurrency:
 jobs:
   validate-and-export:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     container:
       image: barichello/godot-ci:4.4
     steps:
