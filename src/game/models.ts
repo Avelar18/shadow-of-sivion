@@ -293,6 +293,13 @@ export function buildHumanoid(r: Renderer, o: HumanoidOpts = {}): CharacterModel
       g.box(0.2 * bulk, 0.36, 0.03, compose(0.18 * bulk, -1.6, -0.27, 0, 0.3, -0.08));
     });
     b.add(capeInM, (g) => g.box(0.6 * bulk, 0.045, 0.04, compose(0, -1.48, -0.24, 0, 0.22)));
+    // emblema do eclipse bordado nas costas (assinatura do Kael, vista o tempo todo)
+    const emblemM = mat(hex(o.trim ?? 0xc9a45c), 0.5, 0.6, TEX.cloth, [0.22, 0.14, 0.03]);
+    b.add(emblemM, (g) => {
+      g.ring(0.13, 0.17, 20, compose(0, -0.52, -0.115, 0, 0.1));
+      g.cyl(0.085, 0.085, 0.03, 16, compose(0, -0.52, -0.11, 0, Math.PI / 2 + 0.1));
+      g.box(0.035, 0.34, 0.025, compose(0, -0.52, -0.12, 0, 0.1));
+    });
   });
   const wings = part(r, [0, 1.78, -0.22], (b) => {
     if (!o.wings) return;

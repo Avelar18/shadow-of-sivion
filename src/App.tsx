@@ -398,7 +398,8 @@ export function App() {
             )}
             <p className="title-controls">
               Joystick move · arraste a tela gira a câmera no ombro · pinça aproxima<br />
-              ATACAR em combo · ESQUIVA intocável · ESPECIAL gira em área
+              ATACAR em combo · ESQUIVA intocável · ESPECIAL gira em área<br />
+              Versão 58
             </p>
           </div>
         </div>

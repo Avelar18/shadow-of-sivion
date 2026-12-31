@@ -246,7 +246,7 @@ export class Game {
     const M = (k: string, m: CharacterModel) => this.models.set(k, m);
     M("kael", buildHumanoid(r, {
       cloth: 0x2e3444, cloth2: 0x1e222c, armor: 0x646e7c, trim: 0xc9a45c,
-      cape: 0x3d1420, weapon: "sword", shield: true, hair: 0x1c1410, skin: 0xc9976f, ponytail: true,
+      cape: 0x3d1420, weapon: "sword", shield: true, hair: 0x1c1410, skin: 0xc9976f, ponytail: true, circlet: true,
     }));
     M("marta", buildHumanoid(r, {
       cloth: 0x4a5a3a, cloth2: 0x33402a, robe: true, skirt: true, hair: 0x6a4a2a,

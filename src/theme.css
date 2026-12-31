@@ -1,4 +1,26 @@
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
 
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 52px;
+}
 
 :root {
   color-scheme: dark;
@@ -694,16 +716,51 @@ html, body {
 }
 .empty-note { color: var(--dim); font-size: 14px; line-height: 1.5; }
 
-/* telas estreitas / retrato: HUD compacto, centro livre */
+/* telas estreitas / retrato: HUD compacto, centro livre, sem sobreposição
+   orbe vida | joystick | medalhões | orbe mana cabem lado a lado */
 @media (max-width: 760px) {
-  .orb { width: 68px; height: 68px; }
-  .orb-value { font-size: 17px; bottom: 9px; }
-  .joystick { left: 92px; width: 104px; height: 104px; }
-  .center-cam { left: 104px; bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
-  .combat-buttons { right: 84px; transform: scale(0.88); transform-origin: bottom right; }
+  .orb { width: 60px; height: 60px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .orb-hp { left: 8px; }
+  .orb-mana { right: 8px; }
+  .orb-value { font-size: 16px; bottom: 8px; }
+  .orb-level { font-size: 9.5px; top: 6px; }
+  .joystick {
+    left: 74px; width: 92px; height: 92px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .joy-knob { width: 46px; height: 46px; }
+  .center-cam {
+    left: 98px; width: 40px; height: 40px;
+    bottom: calc(114px + env(safe-area-inset-bottom, 0px));
+  }
+  .combat-buttons {
+    right: 72px; transform: scale(0.72); transform-origin: bottom right;
+    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  }
   .minimap-wrap { width: 112px; }
   .minimap { width: 112px; height: 112px; }
   .toast-stack { top: 27%; }
+}
+/* paisagem no celular (como o Luiz joga): botões grandes, nada cortado */
+@media (max-height: 500px) and (min-width: 600px) {
+  .orb { width: 72px; height: 72px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .orb-hp { left: 10px; }
+  .orb-mana { right: 10px; }
+  .orb-value { font-size: 18px; bottom: 9px; }
+  .joystick {
+    left: 92px; width: 104px; height: 104px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .center-cam { left: 122px; bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
+  .combat-buttons {
+    right: 90px; transform: scale(0.92); transform-origin: bottom right;
+    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .top-bar { top: 8px; right: 8px; }
+  .minimap-wrap { width: 104px; top: 52px; right: 8px; }
+  .minimap { width: 104px; height: 104px; }
+  .region-label { display: none; }
+  .toast-stack { top: 30%; }
 }
 @media (max-height: 480px) {
   .minimap-wrap { top: calc(max(8px, env(safe-area-inset-top)) + 44px); width: 108px; }

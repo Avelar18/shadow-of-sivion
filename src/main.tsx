@@ -5,7 +5,7 @@ import { App } from "./App";
 import "./theme.css";
 
 const queryClient = new QueryClient();
-const rootEl = document.getElementById("root");
+const rootEl = document.querySelector<HTMLElement>("[data-generated-space-root]");
 if (!rootEl) throw new Error("missing root element");
 createRoot(rootEl).render(
   <StrictMode>
