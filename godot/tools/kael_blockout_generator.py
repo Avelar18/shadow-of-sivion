@@ -56,6 +56,10 @@ for s,side in [(-1,"L"),(1,"R")]:
 uv("Pelvis",(0,1.47,0),(.28,.20,.17),leather)
 cube("Belt",(0,1.48,.03),(.62,.13,.38),leather,.04)
 cube("Buckle",(0,1.49,.235),(.13,.12,.035),bronze,.018)
+for s,side in [(-1,"L"),(1,"R")]:
+ cube("Belt_pouch_"+side,(s*.34,1.48,.04),(.15,.18,.22),leather,.035)
+ cube("Pouch_clasp_"+side,(s*.34,1.50,.16),(.055,.045,.025),bronze,.01)
+ cube("Rib_plate_"+side,(s*.20,1.72,.17),(.12,.23,.035),bronze,.025,(0,0,s*.12))
 uv("Torso_undercoat",(0,1.78,0),(.37,.40,.22),leather)
 cube("Breastplate",(0,1.83,.075),(.66,.48,.25),steel,.09)
 cube("Abdominal_plate",(0,1.57,.10),(.48,.22,.23),steel,.045)
@@ -67,6 +71,16 @@ finish(bpy.context.object,"Round_chest_clasp",bronze,.01)
 uv("Neck",(0,2.12,0),(.105,.14,.11),skin)
 uv("Head",(0,2.34,.015),(.17,.23,.16),skin)
 uv("Short_beard",(0,2.21,.11),(.14,.12,.10),hair)
+# Facial landmarks make the unhelmeted silhouette readable even at gameplay distance.
+for s,side in [(-1,"L"),(1,"R")]:
+ uv("Eye_socket_"+side,(s*.064,2.365,.153),(.037,.026,.014),leather)
+ uv("Eye_"+side,(s*.064,2.365,.166),(.021,.014,.008),blade)
+ uv("Pupil_"+side,(s*.064,2.364,.173),(.009,.010,.006),hair)
+ segment("Brow_"+side,(s*.105,2.415,.145),(s*.025,2.425,.157),.018,hair)
+ segment("Beard_lock_"+side,(s*.105,2.25,.105),(s*.075,2.12,.12),.027,hair)
+uv("Nose_bridge",(0,2.345,.164),(.027,.064,.035),skin)
+uv("Nose_tip",(0,2.31,.19),(.034,.026,.025),skin)
+segment("Mouth_line",(-.045,2.285,.171),(.045,2.285,.171),.009,hair)
 uv("Hair_cap",(0,2.49,-.015),(.19,.13,.18),hair)
 for s in (-1,1):
  uv("Long_hair_lock",(s*.16,2.34,-.015),(.055,.25,.075),hair)
