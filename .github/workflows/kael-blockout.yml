@@ -11,7 +11,7 @@ on:
       - ".github/workflows/kael-blockout.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   generate:
@@ -29,6 +29,16 @@ jobs:
         run: |
           blender --background --python godot/tools/kael_blockout_generator.py
           test -s godot/assets/source/kael/kael_blockout.glb
+
+      - name: Commit generated Kael asset to migration branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add godot/assets/source/kael/kael_blockout.glb
+          if ! git diff --cached --quiet; then
+            git commit -m "Add generated Kael 3D blockout asset"
+            git push origin HEAD:godot4-mobile-migration
+          fi
 
       - name: Upload Kael GLB
         uses: actions/upload-artifact@v4
