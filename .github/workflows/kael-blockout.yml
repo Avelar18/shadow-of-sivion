@@ -1,0 +1,39 @@
+name: Build Kael 3D blockout
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - godot4-mobile-migration
+    paths:
+      - "godot/tools/kael_blockout_generator.py"
+      - "godot/docs/KAEL_3D_PRODUCTION.md"
+      - ".github/workflows/kael-blockout.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Generate Kael blockout GLB
+        run: |
+          blender --background --python godot/tools/kael_blockout_generator.py
+          test -s godot/assets/source/kael/kael_blockout.glb
+
+      - name: Upload Kael GLB
+        uses: actions/upload-artifact@v4
+        with:
+          name: kael-3d-blockout-glb
+          path: godot/assets/source/kael/kael_blockout.glb
+          if-no-files-found: error
+          retention-days: 30
