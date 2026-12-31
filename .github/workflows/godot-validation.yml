@@ -45,7 +45,7 @@ jobs:
       - name: Export Web preview
         run: |
           mkdir -p godot/build
-          godot --headless --path godot --export-release "Web" godot/build/index.html
+          godot --headless --path godot --export-release "Web" build/index.html
       - name: Upload web preview artifact
         uses: actions/upload-artifact@v4
         with:
