@@ -17,7 +17,12 @@ Repositório público para colaboração (inclusive com ChatGPT): leia a seção
 ## Jogar online
 
 GitHub Pages: **https://avelar18.github.io/shadow-of-sivion/**
-(se ainda não abrir: *Settings → Pages → Deploy from a branch → `main` / `(root)`*).
+
+A prévia publicada é exportada do projeto Godot em `godot/` pela workflow
+`.github/workflows/godot-validation.yml`, a partir da branch
+`godot4-mobile-migration`. O jogo WebGL legado continua preservado na raiz do
+repositório (`index.html`, `src/` e `assets/`), mas não é a origem dessa prévia
+enquanto a publicação automatizada do Godot estiver ativa.
 
 O progresso salva sozinho no navegador (`localStorage`); **Continuar** retoma
 no mesmo aparelho/navegador.
