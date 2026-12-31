@@ -5,6 +5,7 @@ const LEGACY_PATH:="user://shadow-of-sivion-legacy.json"
 var player:KaelController
 var hud:GameHUD
 var save_timer:=0.0
+var merchant_purchase_armed:=false
 var hud_timer:=0.0
 var snow:GPUParticles3D
 var quest_index:=0
@@ -203,14 +204,28 @@ func _interact()->void:
 		if candidate==null:continue
 		var d:float=player.global_position.distance_to(candidate.global_position)
 		if d<best:best=d;nearest=candidate
-	if nearest==null:hud.show_notice("Nada para interagir por perto.");return
+	if nearest==null:
+		merchant_purchase_armed=false
+		hud.show_notice("Nada para interagir por perto.")
+		return
 	if nearest.role=="mercador":
-		if player.gold>=18:
-			player.gold-=18;player.potions+=1;hud.show_notice("Ivar vendeu uma poção por 18 moedas.")
-		else:hud.show_notice("Ivar: faltam moedas. Uma poção custa 18.")
-	else:hud.show_notice(nearest.display_name+": "+nearest.dialogue)
-	if nearest.role=="vigia" and quest_index==0:quest_index=1
-	last_checkpoint_position=player.global_position
+		if player.gold<18:
+			merchant_purchase_armed=false
+			hud.show_notice("Ivar: faltam moedas. Uma poção custa 18.")
+		elif not merchant_purchase_armed:
+			merchant_purchase_armed=true
+			hud.show_notice("Poção: 18 moedas. Pressione INTERAGIR novamente para comprar.")
+		else:
+			merchant_purchase_armed=false
+			player.gold-=18
+			player.potions+=1
+			hud.show_notice("Poção comprada por 18 moedas.")
+	else:
+		merchant_purchase_armed=false
+		hud.show_notice(nearest.display_name+": "+nearest.dialogue)
+	if nearest.role=="vigia":
+		if quest_index==0:quest_index=1
+		last_checkpoint_position=player.global_position
 	save_checkpoint();_update_hud()
 func _connect_hud()->void:
 	hud.action_requested.connect(_on_action);hud.movement_changed.connect(player.set_move_input);hud.pause_requested.connect(_toggle_pause);hud.respawn_requested.connect(_respawn_player);player.player_died.connect(_on_player_died)
@@ -281,7 +296,6 @@ func _update_hud()->void:
 	hud.update_cooldowns(player.get_cooldowns());hud.update_stats({"hp":player.hp,"max_hp":player.max_hp,"mana":player.mana,"max_mana":player.max_mana})
 func save_checkpoint()->void:
 	if not is_instance_valid(player):return
-	if not player.player_dead:last_checkpoint_position=player.global_position
 	var data:={"schema_version":2,"x":player.global_position.x,"z":player.global_position.z,"checkpoint_x":last_checkpoint_position.x,"checkpoint_z":last_checkpoint_position.z,"level":player.level,"xp":player.xp,"gold":player.gold,"potions":player.potions,"hp":player.hp,"maxHp":player.max_hp,"maxMana":player.max_mana,"mana":player.mana,"quest":quest_index,"kills":player.kills,"inventory":inventory,"equipped":equipped,"chests":opened_chests,"ending":null}
 	var f:=FileAccess.open(SAVE_PATH,FileAccess.WRITE)
 	if f==null:push_error("Falha ao gravar save: "+str(FileAccess.get_open_error()));return
