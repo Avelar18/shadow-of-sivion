@@ -21,7 +21,6 @@ concurrency:
 jobs:
   validate-and-export:
     runs-on: ubuntu-latest
-    environment: github-pages
     container:
       image: barichello/godot-ci:4.4
     steps:
@@ -62,7 +61,18 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: godot/build/
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/godot4-mobile-migration'
+    needs: validate-and-export
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
       - name: Deploy live preview
-        if: github.event_name == 'push' && github.ref == 'refs/heads/godot4-mobile-migration'
         id: deployment
         uses: actions/deploy-pages@v4
