@@ -27,3 +27,7 @@ The generated asset is a **blockout**, not the final hero character. It establis
 5. replacement of only the VisualRoot placeholder, preserving player controller, collision and camera.
 
 Do not label the GLB final or production-ready until these gates pass. Keep Kael as the only character asset in this production pass.
+
+
+## Automated build
+The repository workflow `.github/workflows/kael-blockout.yml` installs Blender, runs the generator and publishes the resulting GLB as the `kael-3d-blockout-glb` Actions artifact. This artifact is a reviewable first-pass blockout, not the final rigged hero.
