@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install Blender
         run: |
@@ -37,7 +39,21 @@ jobs:
           git add godot/assets/source/kael/kael_blockout.glb
           if ! git diff --cached --quiet; then
             git commit -m "Add generated Kael 3D blockout asset"
-            git push origin HEAD:godot4-mobile-migration
+            # Other commits may land while Blender is generating the model.
+            # Rebase the generated asset commit on the current branch head
+            # instead of losing work or force-pushing over someone else's commit.
+            for attempt in 1 2 3; do
+              git fetch origin godot4-mobile-migration
+              git rebase origin/godot4-mobile-migration
+              if git push origin HEAD:godot4-mobile-migration; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "Could not push generated Kael asset after 3 attempts." >&2
+                exit 1
+              fi
+              sleep 2
+            done
           fi
 
       - name: Upload Kael GLB
