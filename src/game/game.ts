@@ -1037,7 +1037,7 @@ export class Game {
       * (this.r.isSoftware ? 0.42 : 1);
     this.r.resize(pr);
     this.r.detail = this.qualityTier > 0 ? 1 : 0;
-    this.r.shadowsOn = this.qualityTier > 0;
+    this.r.shadowsOn = true; // sombras suaves sempre (1024 no leve, custo baixo)
     this.r.setShadowSize(this.qualityTier === 2 ? 2048 : 1024);
   }
 

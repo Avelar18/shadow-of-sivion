@@ -371,10 +371,10 @@ float shadowFactor(vec3 n, vec3 l){
   float s = 0.0;
   vec2 texel = 1.0/vec2(textureSize(uShadow,0));
   for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++){
-    float d = texture(uShadow, p.xy + vec2(float(x),float(y))*texel*2.1).r;
+    float d = texture(uShadow, p.xy + vec2(float(x),float(y))*texel*3.4).r;
     s += (p.z - bias > d) ? 0.0 : 1.0;
   }
-  return s/9.0;
+  return 0.22+0.78*(s/9.0); // sombra suave, nunca preto chapado
 }
 void main(){
   vec3 base = uColor;
@@ -476,14 +476,26 @@ void main(){
   }
   // perturbação de normal (mapa de normais procedural)
   float camDist = length(uCam - vWorld);
-  if(abs(bump) > 0.001 && camDist < 34.0 && uDetail > 0.5){
+  if(abs(bump) > 0.001 && camDist < 48.0){
     vec3 tang = normalize(cross(n, vec3(0.0,1.0,0.0)) + vec3(0.001));
     vec3 bitan = cross(n, tang);
     vec2 bp = wuv*2.2;
     float b0 = noise(bp);
     float bx = noise(bp+vec2(0.8,0.0)) - b0;
     float bz = noise(bp+vec2(0.0,0.8)) - b0;
-    n = normalize(n + (tang*bx + bitan*bz) * bump * 2.4);
+    n = normalize(n + (tang*bx + bitan*bz) * bump * 3.4);
+  }
+  // mapa de rugosidade procedural: brilho varia por ruído (nunca liso uniforme)
+  rough = clamp(rough + (fbm(wuv*1.35+7.0)-0.5)*0.34, 0.05, 1.0);
+  if(uTex==3){ // cinza clara acumulada (papel branco vira neve) nos cantos frios
+    float snow = smoothstep(0.66,0.86,fbm(wuv*0.16+120.0));
+    base = mix(base, vec3(0.72,0.74,0.78), snow*0.55);
+    rough = mix(rough, 0.62, snow);
+  }
+  if(uTex==8){ // paralelepípedo molhado: poças refletem o céu (reflexo planar)
+    float wet = smoothstep(0.58,0.8,fbm(wuv*0.22+55.0));
+    rough = mix(rough, 0.12, wet*0.85);
+    base *= mix(1.0, 0.72, wet);
   }
   base *= vTint;
   vec3 viewDir = normalize(uCam - vWorld);
@@ -518,8 +530,11 @@ void main(){
   vec3 env = skyGrad(reflDir);
   float fres = pow(1.0-max(dot(viewDir,n),0.0), 5.0);
   vec3 kd = (1.0-uMetal) * base;
-  col += kd * amb * 0.62;
-  col += env * mix(F0, vec3(1.0), fres) * (1.0-rough*0.72) * (0.34+uMetal*0.5);
+  float aoCavity = clamp(1.0 + bump*0.55, 0.45, 1.05);
+  float aoGround = mix(0.62, 1.0, smoothstep(0.0, 2.4, vWorld.y));
+  float ao = aoCavity * (uTex==3 || uTex==8 || uTex==10 ? 1.0 : aoGround);
+  col += kd * amb * 0.62 * ao;
+  col += env * mix(F0, vec3(1.0), fres) * (1.0-rough*0.72) * (0.34+uMetal*0.5) * ao;
   // rim cinematográfico (contorno contra o eclipse)
   col += skyGrad(reflDir) * pow(1.0-max(dot(viewDir,n),0.0),3.0) * 0.10;
   // sol
@@ -536,7 +551,9 @@ void main(){
     col += (kd/3.14159 + D*F*0.25) * uSunColor * ndl * sh * 1.85;
     // dispersão de luz (translucidez de folha/pele contra o sol)
     float back = pow(max(dot(viewDir,-l),0.0),3.0);
-    col += base * uSunColor * back * 0.30 * sh;
+    float sssAmt = (uTex==5 || uTex==7) ? 0.85 : (uTex==14 ? 0.5 : 0.30);
+    float wrap = clamp((dot(n,l)+0.55)/1.55, 0.0, 1.0);
+    col += base * uSunColor * (back*sssAmt + wrap*0.10) * sh;
   }
   // luzes pontuais (tochas, brasa, magia)
   for(int i=0;i<6;i++){
