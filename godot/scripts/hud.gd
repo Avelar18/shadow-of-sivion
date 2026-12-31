@@ -17,18 +17,24 @@ var cooldown_buttons:Dictionary={}
 var joystick:MobileJoystick
 var minimap:SivionMinimap
 var death_panel:PanelContainer
+var hud_root:Control
+var top_container:Control
+var info_bar:Control
+var action_container:Control
+var pause_button:Button
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	_build()
 func _build()->void:
 	var root:=Control.new();root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);root.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(root)
-	var top:=VBoxContainer.new();top.anchor_left=1;top.anchor_right=1;top.offset_left=-190;top.offset_right=-10;top.offset_top=10;top.offset_bottom=230;top.add_theme_constant_override("separation",4);root.add_child(top)
+	hud_root=root
+	var top:=VBoxContainer.new();top_container=top;top.anchor_left=1;top.anchor_right=1;top.offset_left=-190;top.offset_right=-10;top.offset_top=10;top.offset_bottom=230;top.add_theme_constant_override("separation",4);root.add_child(top)
 	var map:=_panel();map.custom_minimum_size=Vector2(104,88);top.add_child(map)
 	minimap=SivionMinimap.new();map.add_child(minimap)
 	target_label=_label("ALVO: nenhum");top.add_child(_panel_with(target_label))
 	quest_label=_label("MISSÃO · Investigue a cripta");top.add_child(_panel_with(quest_label))
 	quest_distance=_label("➤ Siga para o norte · -- m");top.add_child(_panel_with(quest_distance))
-	var info:=HBoxContainer.new();info.offset_left=58;info.offset_top=10;info.offset_right=255;info.offset_bottom=42;root.add_child(info)
+	var info:=HBoxContainer.new();info_bar=info;info.offset_left=58;info.offset_top=10;info.offset_right=255;info.offset_bottom=42;root.add_child(info)
 	gold_label=_label("✦ 36");info.add_child(_panel_with(gold_label))
 	level_label=_label("KAEL · NV 1");info.add_child(_panel_with(level_label))
 	var interact:=Button.new();interact.text="FALAR";interact.custom_minimum_size=Vector2(58,30);interact.pressed.connect(func():action_requested.emit("INTERAGIR"));info.add_child(interact)
@@ -36,10 +42,12 @@ func _build()->void:
 	notice_timer=Timer.new();notice_timer.one_shot=true;notice_timer.timeout.connect(func():notice_label.text="");add_child(notice_timer)
 	hp_label=_orb(root,"VIDA",false,Color(0.68,0.08,0.06));mana_label=_orb(root,"ENERGIA",true,Color(0.25,0.16,0.68))
 	joystick=MobileJoystick.new();joystick.anchor_top=1;joystick.anchor_bottom=1;joystick.offset_left=92;joystick.offset_top=-130;joystick.offset_right=196;joystick.offset_bottom=-26;joystick.moved.connect(func(v):movement_changed.emit(v));root.add_child(joystick)
-	var actions:=Control.new();actions.anchor_left=1;actions.anchor_top=1;actions.anchor_right=1;actions.anchor_bottom=1;actions.offset_left=-220;actions.offset_top=-215;actions.offset_right=-8;actions.offset_bottom=-90;root.add_child(actions)
+	var actions:=Control.new();action_container=actions;actions.anchor_left=1;actions.anchor_top=1;actions.anchor_right=1;actions.anchor_bottom=1;actions.offset_left=-220;actions.offset_top=-215;actions.offset_right=-8;actions.offset_bottom=-90;root.add_child(actions)
 	_add_action(actions,"POÇÃO",Vector2(0,65),52);_add_action(actions,"ESQUIVA",Vector2(50,18),58);_add_action(actions,"ESPECIAL",Vector2(104,55),60);_add_action(actions,"ATACAR",Vector2(142,0),72)
-	var pause:=Button.new();pause.text="Ⅱ";pause.position=Vector2(10,54);pause.size=Vector2(42,42);pause.pressed.connect(func():pause_requested.emit());root.add_child(pause)
+	var pause:=Button.new();pause_button=pause;pause.text="Ⅱ";pause.position=Vector2(10,54);pause.size=Vector2(42,42);pause.pressed.connect(func():pause_requested.emit());root.add_child(pause)
 	_build_death_overlay(root)
+	root.resized.connect(_layout_landscape)
+	_layout_landscape()
 func show_death()->void:
 	if death_panel!=null:death_panel.visible=true
 func hide_death()->void:
@@ -79,3 +87,56 @@ func update_cooldowns(d:Dictionary)->void:
 			var b:Button=cooldown_buttons[key];b.text=key if float(d[key])<=0 else "%s\n%.1f"%[key,float(d[key])]
 func show_notice(message:String)->void:
 	notice_label.text=message;notice_timer.start(3.5)
+
+# Recalcula todos os pontos de toque usando a altura disponível. O jogo permanece
+# em landscape; esta rotina apenas adapta o HUD a celulares e tablets widescreen.
+func _layout_landscape()->void:
+	if hud_root==null:return
+	var viewport_size:=get_viewport().get_visible_rect().size
+	var w:=viewport_size.x
+	var h:=viewport_size.y
+	if w<=0.0 or h<=0.0:return
+	var scale:=clampf(h/720.0,0.72,1.22)
+	var margin:=clampf(h*0.025,10.0,22.0)
+	var map_width:=clampf(h*0.27,116.0,190.0)
+	var map_height:=clampf(h*0.30,88.0,150.0)
+	if top_container!=null:
+		top_container.offset_left=-(map_width+margin)
+		top_container.offset_right=-margin
+		top_container.offset_top=margin
+		top_container.offset_bottom=margin+map_height+126.0*scale
+	var map_node:=top_container.get_child(0) if top_container!=null and top_container.get_child_count()>0 else null
+	if map_node is Control:
+		map_node.custom_minimum_size=Vector2(map_width,map_height)
+	if info_bar!=null:
+		info_bar.offset_left=margin+48.0*scale
+		info_bar.offset_top=margin
+		info_bar.offset_right=minf(w*0.52,margin+420.0*scale)
+		info_bar.offset_bottom=margin+38.0*scale
+	if notice_label!=null:
+		notice_label.offset_left=margin+8.0*scale
+		notice_label.offset_top=h*0.40
+		notice_label.offset_right=minf(w*0.42,margin+300.0*scale)
+		notice_label.offset_bottom=h*0.40+52.0*scale
+	if joystick!=null:
+		var stick_size:=clampf(h*0.25,112.0,172.0)
+		joystick.anchor_left=0.0
+		joystick.anchor_right=0.0
+		joystick.anchor_top=1.0
+		joystick.anchor_bottom=1.0
+		joystick.offset_left=margin
+		joystick.offset_top=-(stick_size+margin)
+		joystick.offset_right=margin+stick_size
+		joystick.offset_bottom=-margin
+		joystick.radius=stick_size*0.43
+	if action_container!=null:
+		var pad_width:=clampf(h*0.48,220.0,330.0)
+		var pad_height:=clampf(h*0.31,132.0,210.0)
+		action_container.offset_left=-(pad_width+margin)
+		action_container.offset_top=-(pad_height+margin)
+		action_container.offset_right=-margin
+		action_container.offset_bottom=-margin
+		action_container.scale=Vector2.ONE*scale
+	if pause_button!=null:
+		pause_button.position=Vector2(margin,margin+42.0*scale)
+		pause_button.size=Vector2(44.0*scale,44.0*scale)
