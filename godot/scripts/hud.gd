@@ -22,6 +22,11 @@ var top_container:Control
 var info_bar:Control
 var action_container:Control
 var pause_button:Button
+var hp_orb:Panel
+var mana_orb:Panel
+var hp_fill:Panel
+var mana_fill:Panel
+var version_label:Label
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	_build()
@@ -31,9 +36,9 @@ func _build()->void:
 	var top:=VBoxContainer.new();top_container=top;top.anchor_left=1;top.anchor_right=1;top.offset_left=-190;top.offset_right=-10;top.offset_top=10;top.offset_bottom=230;top.add_theme_constant_override("separation",4);root.add_child(top)
 	var map:=_panel();map.custom_minimum_size=Vector2(104,88);top.add_child(map)
 	minimap=SivionMinimap.new();map.add_child(minimap)
-	target_label=_label("ALVO: nenhum");top.add_child(_panel_with(target_label))
-	quest_label=_label("MISSÃO · Investigue a cripta");top.add_child(_panel_with(quest_label))
-	quest_distance=_label("➤ Siga para o norte · -- m");top.add_child(_panel_with(quest_distance))
+	target_label=_label("ALVO: nenhum");target_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;top.add_child(_panel_with(target_label))
+	quest_label=_label("MISSÃO · Investigue a cripta");quest_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;top.add_child(_panel_with(quest_label))
+	quest_distance=_label("➤ Siga para o norte · -- m");quest_distance.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;top.add_child(_panel_with(quest_distance))
 	var info:=HBoxContainer.new();info_bar=info;info.offset_left=58;info.offset_top=10;info.offset_right=255;info.offset_bottom=42;root.add_child(info)
 	gold_label=_label("✦ 36");info.add_child(_panel_with(gold_label))
 	level_label=_label("KAEL · NV 1");info.add_child(_panel_with(level_label))
@@ -43,8 +48,9 @@ func _build()->void:
 	hp_label=_orb(root,"VIDA",false,Color(0.68,0.08,0.06));mana_label=_orb(root,"ENERGIA",true,Color(0.25,0.16,0.68))
 	joystick=MobileJoystick.new();joystick.anchor_top=1;joystick.anchor_bottom=1;joystick.offset_left=92;joystick.offset_top=-130;joystick.offset_right=196;joystick.offset_bottom=-26;joystick.moved.connect(func(v):movement_changed.emit(v));root.add_child(joystick)
 	var actions:=Control.new();action_container=actions;actions.anchor_left=1;actions.anchor_top=1;actions.anchor_right=1;actions.anchor_bottom=1;actions.offset_left=-220;actions.offset_top=-215;actions.offset_right=-8;actions.offset_bottom=-90;root.add_child(actions)
-	_add_action(actions,"POÇÃO",Vector2(0,65),52);_add_action(actions,"ESQUIVA",Vector2(50,18),58);_add_action(actions,"ESPECIAL",Vector2(104,55),60);_add_action(actions,"ATACAR",Vector2(142,0),72)
+	_add_action(actions,"POÇÃO",Vector2(24,38),54);_add_action(actions,"ESQUIVA",Vector2(88,70),58);_add_action(actions,"ESPECIAL",Vector2(90,2),62);_add_action(actions,"ATACAR",Vector2(150,26),74)
 	var pause:=Button.new();pause_button=pause;pause.text="Ⅱ";pause.position=Vector2(10,54);pause.size=Vector2(42,42);pause.pressed.connect(func():pause_requested.emit());root.add_child(pause)
+	version_label=_label("Versão 60 · Godot");version_label.add_theme_font_size_override("font_size",11);version_label.add_theme_color_override("font_color",Color(0.85,0.72,0.45,0.9));root.add_child(version_label)
 	_build_death_overlay(root)
 	root.resized.connect(_layout_landscape)
 	_layout_landscape()
@@ -71,13 +77,22 @@ func _orb(parent:Control,title:String,right_side:bool,color:Color)->Label:
 	if right_side:p.offset_left=-98;p.offset_right=-12
 	else:p.offset_left=12;p.offset_right=98
 	p.offset_top=-100;p.offset_bottom=-14
-	var s:=StyleBoxFlat.new();s.bg_color=color.darkened(0.48);s.border_color=Color(0.78,0.62,0.32);s.set_border_width_all(3);s.set_corner_radius_all(48);p.add_theme_stylebox_override("panel",s);parent.add_child(p)
-	var l:=_label(title+"\n--");l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);p.add_child(l);return l
+	p.clip_contents=true;p.custom_minimum_size=Vector2.ZERO;p.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var s:=StyleBoxFlat.new();s.bg_color=Color(0.04,0.045,0.07,0.92);s.border_color=Color(0.82,0.65,0.34);s.set_border_width_all(3);s.set_corner_radius_all(48);p.add_theme_stylebox_override("panel",s);parent.add_child(p)
+	var fill:=Panel.new();fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var fs:=StyleBoxFlat.new();fs.bg_color=color;fs.set_corner_radius_all(48);fill.add_theme_stylebox_override("panel",fs);p.add_child(fill)
+	var shine:=Panel.new();shine.anchor_right=0.62;shine.anchor_bottom=0.45;shine.offset_left=10;shine.offset_top=7
+	var ss:=StyleBoxFlat.new();ss.bg_color=Color(1,1,1,0.20);ss.set_corner_radius_all(40);shine.add_theme_stylebox_override("panel",ss);p.add_child(shine)
+	if right_side:mana_orb=p;mana_fill=fill
+	else:hp_orb=p;hp_fill=fill
+	var l:=_label(title+"\n--");l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);l.add_theme_color_override("font_shadow_color",Color(0,0,0,0.9));l.add_theme_constant_override("shadow_offset_x",1);l.add_theme_constant_override("shadow_offset_y",1);l.clip_text=true;l.mouse_filter=Control.MOUSE_FILTER_IGNORE;p.add_child(l);return l
 func _add_action(parent:Control,title:String,pos:Vector2,diameter:float)->void:
-	var b:=Button.new();b.text=title;b.position=pos;b.size=Vector2(diameter,diameter);b.add_theme_font_size_override("font_size",10);b.focus_mode=Control.FOCUS_NONE
+	var b:=Button.new();b.text=title;b.position=pos;b.size=Vector2(diameter,diameter);b.custom_minimum_size=Vector2(diameter,diameter);b.clip_text=true;b.add_theme_font_size_override("font_size",10);b.focus_mode=Control.FOCUS_NONE
 	var s:=StyleBoxFlat.new();s.bg_color=Color(0.10,0.12,0.17);s.border_color=Color(0.82,0.65,0.34);s.set_border_width_all(3);s.set_corner_radius_all(48);b.add_theme_stylebox_override("normal",s);b.add_theme_stylebox_override("pressed",s);b.pressed.connect(func():action_requested.emit(title));parent.add_child(b);cooldown_buttons[title]=b
 func update_stats(d:Dictionary)->void:
 	hp_label.text="VIDA\n%d / %d"%[roundi(d.hp),roundi(d.max_hp)];mana_label.text="ENERGIA\n%d / %d"%[roundi(d.mana),roundi(d.max_mana)]
+	if hp_fill!=null:hp_fill.anchor_top=1.0-clampf(float(d.hp)/maxf(1.0,float(d.max_hp)),0.0,1.0)
+	if mana_fill!=null:mana_fill.anchor_top=1.0-clampf(float(d.mana)/maxf(1.0,float(d.max_mana)),0.0,1.0)
 func update_world(d:Dictionary)->void:
 	target_label.text="ALVO: "+str(d.get("target","nenhum"));quest_label.text="MISSÃO · "+str(d.get("quest","Investigue a cripta"));quest_distance.text="➤ "+str(d.get("hint","Siga para o norte"))+" · "+str(d.get("distance","--"))+" m";gold_label.text="✦ "+str(d.get("gold",0));level_label.text="KAEL · NV "+str(d.get("level",1))
 	if minimap!=null:minimap.set_world(d.get("player_pos",Vector2.ZERO),d.get("enemy_positions",[]),d.get("quest_pos",Vector2(0,-58)))
@@ -99,7 +114,7 @@ func _layout_landscape()->void:
 	var scale:=clampf(h/720.0,0.72,1.22)
 	var margin:=clampf(h*0.025,10.0,22.0)
 	var map_width:=clampf(h*0.27,116.0,190.0)
-	var map_height:=clampf(h*0.30,88.0,150.0)
+	var map_height:=map_width*0.84
 	if top_container!=null:
 		top_container.offset_left=-(map_width+margin)
 		top_container.offset_right=-margin
@@ -109,32 +124,47 @@ func _layout_landscape()->void:
 	if map_node is Control:
 		map_node.custom_minimum_size=Vector2(map_width,map_height)
 	if info_bar!=null:
-		info_bar.offset_left=margin+48.0*scale
+		info_bar.offset_left=margin
 		info_bar.offset_top=margin
 		info_bar.offset_right=minf(w*0.52,margin+420.0*scale)
 		info_bar.offset_bottom=margin+38.0*scale
+	if version_label!=null:
+		version_label.position=Vector2(margin+52.0*scale,margin+44.0*scale)
+		version_label.size=Vector2(180,20)
 	if notice_label!=null:
-		notice_label.offset_left=margin+8.0*scale
-		notice_label.offset_top=h*0.40
-		notice_label.offset_right=minf(w*0.42,margin+300.0*scale)
-		notice_label.offset_bottom=h*0.40+52.0*scale
+		# avisos pequenos na borda esquerda, centro livre
+		notice_label.anchor_top=0.0;notice_label.anchor_bottom=0.0
+		notice_label.offset_left=margin
+		notice_label.offset_top=h*0.38
+		notice_label.offset_right=minf(w*0.34,margin+280.0*scale)
+		notice_label.offset_bottom=h*0.38+52.0*scale
+		notice_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	var orb_size:=clampf(h*0.155,62.0,112.0)
+	if hp_orb!=null:
+		hp_orb.offset_left=margin;hp_orb.offset_right=margin+orb_size
+		hp_orb.offset_top=-(orb_size+margin);hp_orb.offset_bottom=-margin
+	if mana_orb!=null:
+		mana_orb.offset_left=-(orb_size+margin);mana_orb.offset_right=-margin
+		mana_orb.offset_top=-(orb_size+margin);mana_orb.offset_bottom=-margin
 	if joystick!=null:
-		var stick_size:=clampf(h*0.25,112.0,172.0)
+		# joystick ao lado do orbe de vida (sem sobrepor)
+		var stick_size:=clampf(h*0.24,104.0,168.0)
 		joystick.anchor_left=0.0
 		joystick.anchor_right=0.0
 		joystick.anchor_top=1.0
 		joystick.anchor_bottom=1.0
-		joystick.offset_left=margin
+		joystick.offset_left=margin+orb_size+10.0*scale
 		joystick.offset_top=-(stick_size+margin)
-		joystick.offset_right=margin+stick_size
+		joystick.offset_right=margin+orb_size+10.0*scale+stick_size
 		joystick.offset_bottom=-margin
 		joystick.radius=stick_size*0.43
 	if action_container!=null:
+		# medalhões antes do orbe de mana (sem sobrepor)
 		var pad_width:=220.0*scale
 		var pad_height:=130.0*scale
-		action_container.offset_left=-(pad_width+margin)
+		action_container.offset_left=-(pad_width+orb_size+margin+10.0*scale)
 		action_container.offset_top=-(pad_height+margin)
-		action_container.offset_right=-margin
+		action_container.offset_right=-(orb_size+margin+10.0*scale)
 		action_container.offset_bottom=-margin
 		action_container.scale=Vector2.ONE*scale
 	if pause_button!=null:

@@ -1,16 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=5 format=3]
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/third_person_camera.gd" id="2_camera"]
+[ext_resource type="Script" path="res://scripts/kael_visual.gd" id="3_kael"]
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.38
 height = 1.9
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_player"]
-radius = 0.38
-height = 1.9
-[sub_resource type="StandardMaterial3D" id="Material_player"]
-albedo_color = Color(0.12, 0.15, 0.2, 1)
-metallic = 0.55
-roughness = 0.42
 [node name="Kael" type="CharacterBody3D"]
 script = ExtResource("1_player")
 collision_layer = 2
@@ -20,15 +14,7 @@ floor_snap_length = 0.25
 position = Vector3(0, 0.95, 0)
 shape = SubResource("CapsuleShape3D_player")
 [node name="VisualRoot" type="Node3D" parent="."]
-[node name="Body" type="MeshInstance3D" parent="VisualRoot"]
-position = Vector3(0, 0.95, 0)
-mesh = SubResource("CapsuleMesh_player")
-surface_material_override/0 = SubResource("Material_player")
-[node name="Cape" type="MeshInstance3D" parent="VisualRoot"]
-position = Vector3(0, 1.0, 0.28)
-scale = Vector3(0.48, 0.78, 0.12)
-mesh = SubResource("CapsuleMesh_player")
-surface_material_override/0 = SubResource("Material_player")
+script = ExtResource("3_kael")
 [node name="CameraPivot" type="Node3D" parent="."]
 position = Vector3(0, 1.55, 0)
 [node name="CameraRig" type="SpringArm3D" parent="CameraPivot"]

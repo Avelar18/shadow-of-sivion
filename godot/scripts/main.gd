@@ -6,6 +6,7 @@ var player:KaelController
 var hud:GameHUD
 var save_timer:=0.0
 var hud_timer:=0.0
+var snow:GPUParticles3D
 var quest_index:=0
 var inventory:Array=[]
 var equipped:Dictionary={"arma":null,"armadura":null,"elmo":null}
@@ -15,17 +16,31 @@ var last_checkpoint_position:=Vector3(0,0.1,62)
 var quest_names:=["Fale com Marta, a Vigia","Derrote os guardiões da estrada","Encontre a chave da cripta","Derrote Malachar","O Eclipse foi quebrado"]
 func _ready()->void:
 	hud=$HUD
-	_setup_environment();_build_world();_spawn_player();_spawn_enemy_roster();_spawn_npcs();_spawn_chests();_connect_hud();_load_current_save();_try_import_legacy();_restore_opened_chests();_update_hud()
+	_setup_environment();_build_world();_build_town();_build_landmarks();_build_snow();_spawn_player();_spawn_enemy_roster();_spawn_npcs();_spawn_chests();_connect_hud();_load_current_save();_try_import_legacy();_restore_opened_chests();_update_hud()
 func _setup_environment()->void:
 	var e:=Environment.new();e.background_mode=Environment.BG_SKY
-	var sky:=Sky.new();var m:=ProceduralSkyMaterial.new();m.sky_top_color=Color(0.025,0.035,0.09);m.sky_horizon_color=Color(0.26,0.11,0.12);m.ground_bottom_color=Color(0.02,0.02,0.035);m.ground_horizon_color=Color(0.12,0.075,0.06);sky.sky_material=m;e.sky=sky
-	e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;e.ambient_light_color=Color(0.43,0.39,0.48);e.ambient_light_energy=0.7;e.tonemap_mode=Environment.TONE_MAPPER_FILMIC;e.fog_enabled=true;e.fog_light_color=Color(0.20,0.16,0.18);e.fog_density=0.008;$WorldEnvironment.environment=e
+	var sky:=Sky.new();var m:=ProceduralSkyMaterial.new();m.sky_top_color=Color(0.015,0.025,0.075);m.sky_horizon_color=Color(0.34,0.13,0.11);m.sky_curve=0.12;m.ground_bottom_color=Color(0.015,0.015,0.03);m.ground_horizon_color=Color(0.14,0.08,0.06);m.sun_angle_max=18.0;m.sun_curve=0.08;sky.sky_material=m;e.sky=sky
+	e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;e.ambient_light_color=Color(0.42,0.40,0.52);e.ambient_light_energy=0.88
+	e.tonemap_mode=Environment.TONE_MAPPER_FILMIC;e.tonemap_exposure=1.08;e.tonemap_white=1.1
+	e.fog_enabled=true;e.fog_light_color=Color(0.22,0.17,0.20);e.fog_light_energy=0.85;e.fog_density=0.0105;e.fog_sky_affect=0.45
+	e.glow_enabled=true;e.glow_intensity=0.55;e.glow_strength=0.85;e.glow_bloom=0.08;e.glow_blend_mode=Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	e.adjustment_enabled=true;e.adjustment_brightness=1.03;e.adjustment_contrast=1.10;e.adjustment_saturation=1.12
+	$WorldEnvironment.environment=e
+	$Sun.light_energy=0.72;$Sun.shadow_blur=1.6;$Sun.directional_shadow_blend_splits=true
 func _build_world()->void:
 	var body:=StaticBody3D.new();var mesh:=PlaneMesh.new();mesh.size=Vector2(240,240);var ground:=MeshInstance3D.new();ground.mesh=mesh
-	var mat:=StandardMaterial3D.new();mat.albedo_color=Color(0.12,0.145,0.12);mat.roughness=1;ground.material_override=mat;body.add_child(ground)
+	var mat:=StandardMaterial3D.new();mat.albedo_color=Color(0.85,0.88,0.82);mat.roughness=0.96
+	var noise:=FastNoiseLite.new();noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH;noise.frequency=0.045;noise.fractal_octaves=5
+	var noise_tex:=NoiseTexture2D.new();noise_tex.width=512;noise_tex.height=512;noise_tex.seamless=true;noise_tex.noise=noise
+	var ramp:=Gradient.new();ramp.set_color(0,Color(0.045,0.075,0.055));ramp.set_color(1,Color(0.20,0.26,0.19));noise_tex.color_ramp=ramp
+	mat.albedo_texture=noise_tex;mat.uv1_scale=Vector3(46,46,46)
+	var normal_noise:=FastNoiseLite.new();normal_noise.frequency=0.09;normal_noise.fractal_octaves=4
+	var normal_tex:=NoiseTexture2D.new();normal_tex.width=256;normal_tex.height=256;normal_tex.seamless=true;normal_tex.as_normal_map=true;normal_tex.bump_strength=2.2;normal_tex.noise=normal_noise
+	mat.normal_enabled=true;mat.normal_texture=normal_tex;mat.normal_scale=0.55
+	ground.material_override=mat;body.add_child(ground)
 	var collision:=CollisionShape3D.new();var shape:=BoxShape3D.new();shape.size=Vector3(240,1,240);collision.shape=shape;collision.position.y=-0.5;body.add_child(collision);$WorldRoot.add_child(body)
-	for i in range(9):
-		var road:=MeshInstance3D.new();var slab:=BoxMesh.new();slab.size=Vector3(5.5,0.12,7);road.mesh=slab;road.position=Vector3(0,0.02,48-float(i)*8);var stone:=StandardMaterial3D.new();stone.albedo_color=Color(0.23,0.21,0.19);road.material_override=stone;$WorldRoot.add_child(road)
+	for i in range(17):
+		var road:=MeshInstance3D.new();var slab:=BoxMesh.new();slab.size=Vector3(5.5,0.12,7);road.mesh=slab;road.position=Vector3(0,0.02,64-float(i)*8);var stone:=StandardMaterial3D.new();stone.albedo_color=Color(0.19,0.20,0.24);stone.roughness=0.95;road.material_override=stone;$WorldRoot.add_child(road)
 	for i in range(8):
 		var pillar:=MeshInstance3D.new();var pm:=BoxMesh.new();pm.size=Vector3(1.3,5,1.3);pillar.mesh=pm;pillar.position=Vector3(sin(float(i)*0.8)*16,2.5,-48-cos(float(i)*0.8)*16);var sm:=StandardMaterial3D.new();sm.albedo_color=Color(0.22,0.20,0.22);pillar.material_override=sm;$WorldRoot.add_child(pillar)
 	var rng:=RandomNumberGenerator.new()
@@ -34,9 +49,11 @@ func _build_world()->void:
 	trunk_mesh.top_radius=0.22
 	trunk_mesh.bottom_radius=0.38
 	trunk_mesh.height=1.0
-	var crown_mesh:=SphereMesh.new()
-	crown_mesh.radius=1.0
-	crown_mesh.height=1.8
+	var crown_mesh:=CylinderMesh.new()
+	crown_mesh.top_radius=0.02
+	crown_mesh.bottom_radius=1.0
+	crown_mesh.height=2.6
+	crown_mesh.radial_segments=10
 	var trunks:=MultiMesh.new()
 	trunks.transform_format=MultiMesh.TRANSFORM_3D
 	trunks.mesh=trunk_mesh
@@ -48,11 +65,12 @@ func _build_world()->void:
 	for i in range(100):
 		var x:=rng.randf_range(-100,100)
 		var z:=rng.randf_range(-100,100)
-		if absf(x)<12 and z>10 and z<65:continue
+		if absf(x)<9:continue
+		if absf(x)<20 and z>24:continue
 		var height:=rng.randf_range(2.8,4.2)
-		var crown_radius:=rng.randf_range(1.4,2.4)
+		var crown_radius:=rng.randf_range(1.05,1.75)
 		tree_transforms.append(Transform3D(Basis().scaled(Vector3(1,height,1)),Vector3(x,height*0.5,z)))
-		crown_transforms.append(Transform3D(Basis().scaled(Vector3(crown_radius,crown_radius*0.9,crown_radius)),Vector3(x,height+0.8,z)))
+		crown_transforms.append(Transform3D(Basis().scaled(Vector3(crown_radius,crown_radius*1.15,crown_radius)),Vector3(x,height+1.1,z)))
 	trunks.instance_count=tree_transforms.size()
 	crowns.instance_count=crown_transforms.size()
 	for i in range(tree_transforms.size()):
@@ -68,15 +86,15 @@ func _build_world()->void:
 	var crown_node:=MultiMeshInstance3D.new()
 	crown_node.multimesh=crowns
 	var leaves:=StandardMaterial3D.new()
-	leaves.albedo_color=Color(0.12,0.19,0.15)
+	leaves.albedo_color=Color(0.13,0.26,0.17);leaves.roughness=0.95
 	crown_node.material_override=leaves
 	crown_node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	$WorldRoot.add_child(crown_node)
 func _spawn_player()->void:
-	player=PLAYER_SCENE.instantiate() as KaelController;player.position=last_checkpoint_position;$WorldRoot.add_child(player);player.stats_changed.connect(_on_stats_changed);player.action_used.connect(func(msg:String):hud.show_notice(msg));player.interact_requested.connect(_interact)
+	player=PLAYER_SCENE.instantiate() as KaelController;player.position=last_checkpoint_position;player.rotation.y=PI;$WorldRoot.add_child(player);player.stats_changed.connect(_on_stats_changed);player.action_used.connect(func(msg:String):hud.show_notice(msg));player.interact_requested.connect(_interact)
 func _spawn_enemy_roster()->void:
 	var roster=[
-		["cultista","Cultista do Eclipse",70,9,3.1,11.0,26,-12,-7,2],
+		["cultista","Cultista do Eclipse",70,9,3.1,2.4,26,-12,-7,2],
 		["esqueleto","Esqueleto de Valdris",95,12,3.4,1.9,30,12,-20,3],
 		["lobo","Lobo das Cinzas",60,10,5.6,1.7,24,-34,8,2],
 		["aranha","Aranha da Cripta",55,8,4.6,1.8,24,-44,-22,4],
@@ -84,7 +102,7 @@ func _spawn_enemy_roster()->void:
 		["espectro","Espectro Faminto",85,11,3.8,2.1,38,42,-16,5],
 		["cavaleiro","Cavaleiro Caído",260,20,3.6,2.2,80,64,-42,7],
 		["morcego","Morcego do Eclipse",42,7,6.2,1.6,18,38,28,3],
-		["cultista","Cultista do Eclipse",70,9,3.1,11.0,26,20,-42,4],
+		["cultista","Cultista do Eclipse",70,9,3.1,2.4,26,20,-42,4],
 		["esqueleto","Esqueleto de Valdris",95,12,3.4,1.9,30,-18,-36,4],
 		["aranha","Aranha da Cripta",55,8,4.6,1.8,24,72,12,5],
 		["lobo","Lobo das Cinzas",60,10,5.6,1.7,24,-72,26,4],
@@ -229,7 +247,7 @@ func _respawn_player()->void:
 	player.hp=player.max_hp
 	player.mana=player.max_mana
 	player.velocity=Vector3.ZERO
-	player.position=last_checkpoint_position
+	player.position=last_checkpoint_position;player.rotation.y=PI
 	player.stats_changed.emit(player.hp,player.max_hp,player.mana,player.max_mana)
 	hud.hide_death()
 	hud.show_notice("Kael retornou ao último marco.")
@@ -237,6 +255,7 @@ func _respawn_player()->void:
 func _process(delta:float)->void:
 	if get_tree().paused:return
 	save_timer+=delta;hud_timer+=delta
+	if is_instance_valid(snow) and is_instance_valid(player):snow.global_position=Vector3(player.global_position.x,13.0,player.global_position.z)
 	if save_timer>=20:save_timer=0;save_checkpoint()
 	if hud_timer>=0.2:hud_timer=0;_update_hud()
 func _update_hud()->void:
@@ -302,3 +321,132 @@ func _try_import_legacy()->void:
 	var result:=LegacySaveImporter.parse_legacy_envelope(f.get_as_text());f.close()
 	if not result.ok:hud.show_notice("Save antigo inválido: "+str(result.error));return
 	var d:Dictionary=result.data;player.position=Vector3(float(d.x),0.1,float(d.z));last_checkpoint_position=player.position;player.level=int(d.level);player.xp=int(d.xp);player.gold=int(d.gold);player.potions=int(d.potions);player.hp=float(d.hp);player.max_hp=float(d.maxHp);player.max_mana=float(d.maxMana);player.mana=float(d.get("mana",player.max_mana));quest_index=int(d.quest);player.kills=int(d.kills);inventory=d.inventory.duplicate(true);equipped=d.equipped.duplicate(true);opened_chests=d.chests.duplicate(true);_apply_equipment_stats();save_checkpoint();hud.show_notice("Save legado importado com sucesso.")
+
+# ---------- cenário: vila, marcos e neve (técnicas do handoff) ----------
+func _mat(color:Color,metallic:=0.0,roughness:=0.9,emission:=0.0)->StandardMaterial3D:
+	var m:=StandardMaterial3D.new();m.albedo_color=color;m.metallic=metallic;m.roughness=roughness
+	if emission>0.0:m.emission_enabled=true;m.emission=color;m.emission_energy_multiplier=emission
+	return m
+func _box(parent:Node3D,pos:Vector3,size:Vector3,color:Color,metallic:=0.0,roughness:=0.9,rot:=Vector3.ZERO,emission:=0.0,collide:=false)->MeshInstance3D:
+	var mi:=MeshInstance3D.new();var mesh:=BoxMesh.new();mesh.size=size;mi.mesh=mesh;mi.position=pos;mi.rotation=rot
+	mi.material_override=_mat(color,metallic,roughness,emission);parent.add_child(mi)
+	if collide:
+		var body:=StaticBody3D.new();body.position=pos;body.rotation=rot
+		var col:=CollisionShape3D.new();var shape:=BoxShape3D.new();shape.size=size;col.shape=shape
+		body.add_child(col);parent.add_child(body)
+	return mi
+func _cyl(parent:Node3D,pos:Vector3,r_top:float,r_bottom:float,height:float,color:Color,rot:=Vector3.ZERO,emission:=0.0)->MeshInstance3D:
+	var mi:=MeshInstance3D.new();var mesh:=CylinderMesh.new();mesh.top_radius=r_top;mesh.bottom_radius=r_bottom;mesh.height=height;mesh.radial_segments=14
+	mi.mesh=mesh;mi.position=pos;mi.rotation=rot;mi.material_override=_mat(color,0.0,0.9,emission);parent.add_child(mi);return mi
+func _house(x:float,z:float,rot_y:float,wall:Color,roof:Color)->void:
+	var house:=Node3D.new();house.position=Vector3(x,0,z);house.rotation.y=rot_y;$WorldRoot.add_child(house)
+	_box(house,Vector3(0,1.7,0),Vector3(6.4,3.4,5.2),wall,0,0.95,Vector3.ZERO,0,true)
+	_box(house,Vector3(0,0.35,0),Vector3(6.7,0.7,5.5),Color(0.24,0.23,0.24),0,0.95)
+	var prism:=MeshInstance3D.new();var pm:=PrismMesh.new();pm.size=Vector3(6.0,2.3,7.2);prism.mesh=pm;prism.position=Vector3(0,4.55,0)
+	prism.material_override=_mat(roof,0,0.95);house.add_child(prism)
+	_box(house,Vector3(0,5.72,0),Vector3(0.30,0.20,7.3),roof.lightened(0.12))
+	_box(house,Vector3(0,1.25,2.63),Vector3(1.1,2.5,0.10),Color(0.20,0.12,0.07),0,0.9)
+	_sphere_glow(house,Vector3(0.38,1.25,2.72),0.05,Color(0.85,0.64,0.28))
+	for wx in [-2.0,2.0]:
+		_box(house,Vector3(wx,2.0,2.63),Vector3(0.95,1.05,0.08),Color(1.0,0.66,0.28),0,0.4,Vector3.ZERO,1.7)
+		_box(house,Vector3(wx,2.0,2.68),Vector3(0.08,1.05,0.04),Color(0.16,0.11,0.07))
+		_box(house,Vector3(wx,2.0,2.68),Vector3(0.95,0.08,0.04),Color(0.16,0.11,0.07))
+	_box(house,Vector3(1.9,5.15,-1.2),Vector3(0.7,1.7,0.7),Color(0.30,0.24,0.22),0,0.95)
+	_box(house,Vector3(0,5.86,0),Vector3(1.15,0.10,7.3),Color(0.88,0.90,0.94),0,0.85) # neve no telhado
+func _sphere_glow(parent:Node3D,pos:Vector3,radius:float,color:Color)->void:
+	var mi:=MeshInstance3D.new();var mesh:=SphereMesh.new();mesh.radius=radius;mesh.height=radius*2.0;mi.mesh=mesh;mi.position=pos
+	mi.material_override=_mat(color,0.7,0.35,0.8);parent.add_child(mi)
+func _lantern(x:float,z:float,color:Color)->void:
+	var post:=Node3D.new();post.position=Vector3(x,0,z);$WorldRoot.add_child(post)
+	_cyl(post,Vector3(0,1.5,0),0.06,0.09,3.0,Color(0.12,0.11,0.13))
+	_box(post,Vector3(0,3.15,0),Vector3(0.42,0.52,0.42),color,0,0.4,Vector3.ZERO,2.0)
+	_cyl(post,Vector3(0,3.52,0),0.02,0.38,0.28,Color(0.14,0.13,0.16))
+	var light:=OmniLight3D.new();light.light_color=color;light.light_energy=0.85;light.omni_range=8.0;light.position=Vector3(0,3.15,0);post.add_child(light)
+func _build_town()->void:
+	_house(-15,50,PI/2.0,Color(0.42,0.36,0.29),Color(0.30,0.13,0.11))
+	_house(15,50,-PI/2.0,Color(0.38,0.34,0.30),Color(0.24,0.16,0.20))
+	_house(-15,64,PI/2.0,Color(0.40,0.33,0.26),Color(0.26,0.12,0.10))
+	_house(15,64,-PI/2.0,Color(0.44,0.38,0.30),Color(0.30,0.14,0.12))
+	_house(-16,78,PI/2.0,Color(0.36,0.32,0.29),Color(0.22,0.15,0.19))
+	_house(16,78,-PI/2.0,Color(0.41,0.35,0.27),Color(0.28,0.12,0.10))
+	_house(-24,36,0.4,Color(0.39,0.34,0.28),Color(0.25,0.13,0.11))
+	_house(24,36,-0.4,Color(0.37,0.33,0.30),Color(0.23,0.16,0.20))
+	for spot in [[-6,44],[6,44],[-6,58],[6,58],[-6,72],[6,72],[-6,30],[6,30],[-6,16],[6,16],[-6,2],[6,2],[-6,-14],[6,-14],[-6,-32],[6,-32],[-6,-50],[6,-50]]:
+		_lantern(float(spot[0]),float(spot[1]),Color(1.0,0.62,0.26))
+	# poço da praça, barris e caixas
+	_cyl($WorldRoot,Vector3(-9,0.55,57),1.15,1.3,1.1,Color(0.30,0.29,0.31))
+	_cyl($WorldRoot,Vector3(-9,1.12,57),1.0,1.0,0.08,Color(0.05,0.08,0.14))
+	_box($WorldRoot,Vector3(-10.2,1.7,57),Vector3(0.16,2.4,0.16),Color(0.28,0.19,0.11))
+	_box($WorldRoot,Vector3(-7.8,1.7,57),Vector3(0.16,2.4,0.16),Color(0.28,0.19,0.11))
+	_box($WorldRoot,Vector3(-9,3.05,57),Vector3(3.1,0.14,2.2),Color(0.30,0.13,0.11),0,0.95,Vector3(0,0,0.06))
+	for spot in [[9,57],[10,56.2],[-11,45],[11,70],[-11,70]]:
+		_cyl($WorldRoot,Vector3(float(spot[0]),0.55,float(spot[1])),0.42,0.48,1.1,Color(0.34,0.23,0.13))
+		_box($WorldRoot,Vector3(float(spot[0])+0.9,0.45,float(spot[1])+0.4),Vector3(0.9,0.9,0.9),Color(0.40,0.29,0.17),0,0.95,Vector3(0,0.4,0))
+	# cercas da estrada
+	for i in range(10):
+		var z:=40.0-float(i)*7.0
+		for side in [-1.0,1.0]:
+			_box($WorldRoot,Vector3(side*4.6,0.55,z),Vector3(0.14,1.1,0.14),Color(0.30,0.21,0.12))
+			_box($WorldRoot,Vector3(side*4.6,0.82,z-3.5),Vector3(0.09,0.12,7.0),Color(0.34,0.24,0.14))
+func _build_landmarks()->void:
+	# cripta ao norte (z=-66): portal de pedra com tochas violeta
+	var crypt:=Node3D.new();crypt.position=Vector3(0,0,-70);$WorldRoot.add_child(crypt)
+	_box(crypt,Vector3(-3.4,3.2,0),Vector3(2.2,6.4,2.6),Color(0.23,0.22,0.26),0,0.95,Vector3.ZERO,0,true)
+	_box(crypt,Vector3(3.4,3.2,0),Vector3(2.2,6.4,2.6),Color(0.25,0.23,0.27),0,0.95,Vector3.ZERO,0,true)
+	_box(crypt,Vector3(0,6.9,0),Vector3(9.2,1.5,2.8),Color(0.20,0.19,0.24),0,0.95)
+	_box(crypt,Vector3(0,2.6,-1.6),Vector3(4.6,5.2,0.4),Color(0.02,0.02,0.05),0,1.0)
+	_cyl(crypt,Vector3(0,5.6,1.45),0.55,0.55,0.12,Color(0.62,0.44,0.20),Vector3(PI/2.0,0,0),0.7)
+	_lantern(-5.6,-64,Color(0.62,0.40,1.0))
+	_lantern(5.6,-64,Color(0.62,0.40,1.0))
+	# arena de Malachar (z=-104): anel de pilares e eclipse no céu
+	for i in range(10):
+		var a:=TAU*float(i)/10.0
+		var px:=sin(a)*17.0
+		var pz:=-104.0+cos(a)*17.0
+		_cyl($WorldRoot,Vector3(px,3.4,pz),0.85,1.05,6.8,Color(0.20,0.19,0.24))
+		_box($WorldRoot,Vector3(px,7.1,pz),Vector3(2.0,0.6,2.0),Color(0.26,0.24,0.29))
+		_sphere_glow($WorldRoot,Vector3(px,7.65,pz),0.22,Color(1.0,0.42,0.14))
+	var disc:=MeshInstance3D.new();var dm:=CylinderMesh.new();dm.top_radius=13.0;dm.bottom_radius=13.0;dm.height=0.4;dm.radial_segments=48
+	disc.mesh=dm;disc.position=Vector3(0,38,-165);disc.rotation.x=PI/2.0
+	disc.material_override=_mat(Color(0.01,0.01,0.02),0,1.0);$WorldRoot.add_child(disc)
+	var corona:=MeshInstance3D.new();var tm:=TorusMesh.new();tm.inner_radius=12.6;tm.outer_radius=14.1;tm.rings=64;tm.ring_segments=10
+	corona.mesh=tm;corona.position=Vector3(0,38,-164);corona.rotation.x=PI/2.0;corona.material_override=_mat(Color(1.0,0.55,0.20),0,0.5,2.4);$WorldRoot.add_child(corona)
+	# montanhas nevadas ao redor
+	var rng:=RandomNumberGenerator.new();rng.seed=4242
+	for i in range(16):
+		var a:=TAU*float(i)/16.0+rng.randf_range(-0.08,0.08)
+		var dist:=rng.randf_range(128.0,148.0)
+		var h:=rng.randf_range(22.0,40.0)
+		_cyl($WorldRoot,Vector3(sin(a)*dist,h*0.5,cos(a)*dist),0.5,rng.randf_range(18.0,28.0),h,Color(0.15,0.17,0.25))
+		_cyl($WorldRoot,Vector3(sin(a)*dist,h*0.86,cos(a)*dist),0.4,rng.randf_range(5.0,8.0),h*0.3,Color(0.82,0.85,0.92))
+	# pedras e ruínas espalhadas
+	for i in range(26):
+		var x:=rng.randf_range(-95,95);var z:=rng.randf_range(-100,95)
+		if absf(x)<9:continue
+		var sc:=rng.randf_range(0.5,1.8)
+		_box($WorldRoot,Vector3(x,sc*0.35,z),Vector3(sc,sc*0.8,sc*0.9),Color(0.26,0.26,0.29),0,0.95,Vector3(rng.randf_range(-0.2,0.2),rng.randf_range(0,TAU),rng.randf_range(-0.2,0.2)))
+func _build_snow()->void:
+	snow=GPUParticles3D.new()
+	snow.amount=700
+	snow.lifetime=5.5
+	snow.preprocess=5.5
+	snow.visibility_aabb=AABB(Vector3(-45,-16,-45),Vector3(90,32,90))
+	var pm:=ParticleProcessMaterial.new()
+	pm.direction=Vector3(0.25,-1,0.08)
+	pm.spread=14.0
+	pm.gravity=Vector3(0,-1.6,0)
+	pm.initial_velocity_min=1.2
+	pm.initial_velocity_max=2.6
+	pm.emission_shape=ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents=Vector3(42,2,42)
+	pm.scale_min=0.6
+	pm.scale_max=1.5
+	snow.process_material=pm
+	var quad:=QuadMesh.new();quad.size=Vector2(0.09,0.09)
+	var qm:=StandardMaterial3D.new();qm.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;qm.albedo_color=Color(0.95,0.96,1.0,0.85)
+	qm.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED
+	quad.material=qm
+	snow.draw_pass_1=quad
+	snow.position=Vector3(0,13,62)
+	$WorldRoot.add_child(snow)

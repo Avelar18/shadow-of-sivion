@@ -2,6 +2,15 @@
 
 A versão WebGL original permanece na raiz e na branch `main`. Esta branch contém a migração nativa em `godot/`.
 
+## Versão 60 (31/12/2026)
+
+- Cápsulas visuais removidas: Kael articulado procedural (armadura em camadas, capa bordô rasgada, cabelo comprido, barba, espada longa na mão) com animação de andar, combo de 3 cortes, esquiva, especial giratório e recuo de dano.
+- Inimigos com silhueta própria por família (cultista, esqueleto, lobo, aranha, golem, espectro, cavaleiro, morcego, Malachar) e NPCs com corpo e ofício visível.
+- HUD landscape sem sobreposição: orbe de vida à esquerda, joystick ao lado, medalhões antes do orbe de mana, minimapa/missão no canto, avisos na borda esquerda, centro livre.
+- Vila com casas, lanternas, poço e cercas; cripta, arena de Malachar, eclipse no céu, montanhas nevadas, neve em partículas, chão com ruído procedural + normal map, névoa, glow e sombras suaves.
+- Câmera desacoplada do corpo do Kael (girar o personagem não gira a câmera).
+- Validado localmente com Godot 4.3: importação, smoke test e capturas de gameplay 1280x720. Android físico: NÃO TESTADO.
+
 ## Implementado
 
 - Godot 4.4 com renderer Mobile e escala 3D adaptativa.

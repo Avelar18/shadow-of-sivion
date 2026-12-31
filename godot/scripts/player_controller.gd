@@ -27,8 +27,13 @@ var armor_defense:=0.0
 var combo:=0
 var player_dead:=false
 @onready var camera_pivot:Node3D=$CameraPivot
+@onready var visual:KaelVisual=$VisualRoot
 func _ready()->void:
 	hp=max_hp; mana=max_mana
+	# câmera independente do corpo: girar o Kael não gira a câmera junto
+	camera_pivot.top_level=true
+	camera_pivot.global_position=global_position+Vector3(0,1.55,0)
+	camera_pivot.global_rotation=Vector3.ZERO
 	_bind("move_left",KEY_A); _bind("move_right",KEY_D); _bind("move_forward",KEY_W); _bind("move_back",KEY_S)
 	_bind("attack",KEY_J); _bind("dash",KEY_K); _bind("special",KEY_Q); _bind("potion",KEY_R); _bind("interact",KEY_E)
 func _bind(action:StringName,key:Key)->void:
@@ -53,6 +58,7 @@ func _physics_process(delta:float)->void:
 	else:velocity.y=0
 	if direction.length_squared()>0.01:rotation.y=lerp_angle(rotation.y,atan2(direction.x,direction.z),1.0-exp(-turn_speed*delta))
 	move_and_slide()
+	camera_pivot.global_position=global_position+Vector3(0,1.55,0)
 	if Input.is_action_just_pressed("attack"):perform_attack()
 	if Input.is_action_just_pressed("dash"):perform_dash()
 	if Input.is_action_just_pressed("special"):perform_special()
@@ -61,6 +67,8 @@ func _physics_process(delta:float)->void:
 func perform_attack()->void:
 	if attack_cooldown>0 or player_dead:return
 	attack_cooldown=0.38; combo=(combo+1)%3
+	if is_instance_valid(visual):visual.play_attack(combo)
+	_spawn_slash()
 	var hits:=0
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(enemy):continue
@@ -72,6 +80,7 @@ func perform_attack()->void:
 func perform_dash()->void:
 	if dash_cooldown>0 or player_dead:return
 	dash_cooldown=2.2; invulnerable=0.32
+	if is_instance_valid(visual):visual.play_dash()
 	var dir:Vector3=-camera_pivot.global_transform.basis.z
 	dir.y=0
 	if input_vector.length_squared()>0.01:
@@ -82,6 +91,8 @@ func perform_special()->void:
 	if player_dead:return
 	if special_cooldown>0 or mana<30:action_used.emit("Energia insuficiente");return
 	mana-=30; special_cooldown=7
+	if is_instance_valid(visual):visual.play_special()
+	_spawn_special_ring()
 	var hits:=0
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(enemy) and global_position.distance_to(enemy.global_position)<=6.5:
@@ -95,6 +106,7 @@ func receive_damage(amount:float)->void:
 	if invulnerable>0 or player_dead:return
 	amount=maxf(0.0,amount)
 	hp=maxf(0,hp-maxf(1.0,amount-armor_defense));stats_changed.emit(hp,max_hp,mana,max_mana)
+	if is_instance_valid(visual):visual.play_hurt()
 	if hp<=0:player_dead=true;player_died.emit()
 func add_rewards(gained_xp:int,gained_gold:int)->void:
 	xp+=gained_xp;gold+=gained_gold
@@ -106,3 +118,51 @@ func add_rewards(gained_xp:int,gained_gold:int)->void:
 	stats_changed.emit(hp,max_hp,mana,max_mana)
 func get_cooldowns()->Dictionary:
 	return {"ATACAR":attack_cooldown,"ESQUIVA":dash_cooldown,"ESPECIAL":special_cooldown,"POÇÃO":potion_cooldown}
+
+func _spawn_slash()->void:
+	var slash:=Node3D.new()
+	slash.position=Vector3(0,1.12,0)
+	add_child(slash)
+	var mat:=StandardMaterial3D.new()
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color=Color(1.0,0.74,0.36,0.75)
+	mat.emission_enabled=true
+	mat.emission=Color(1.0,0.52,0.16)
+	for i in range(9):
+		var a:=lerpf(-1.15,1.15,float(i)/8.0)
+		var seg:=MeshInstance3D.new()
+		var mesh:=BoxMesh.new()
+		mesh.size=Vector3(0.62,0.10,0.16)
+		seg.mesh=mesh
+		seg.material_override=mat
+		seg.position=Vector3(sin(a)*2.05,sin(float(i)/8.0*PI)*0.35,cos(a)*2.05)
+		seg.rotation.y=a
+		slash.add_child(seg)
+	var tween:=create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(slash,"rotation:y",-0.9,0.24)
+	tween.tween_property(mat,"albedo_color:a",0.0,0.24)
+	tween.chain().tween_callback(slash.queue_free)
+func _spawn_special_ring()->void:
+	var ring:=MeshInstance3D.new()
+	var mesh:=TorusMesh.new()
+	mesh.inner_radius=5.6
+	mesh.outer_radius=6.4
+	mesh.rings=48
+	mesh.ring_segments=8
+	ring.mesh=mesh
+	var mat:=StandardMaterial3D.new()
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color=Color(0.62,0.42,1.0,0.65)
+	mat.emission_enabled=true
+	mat.emission=Color(0.45,0.25,1.0)
+	ring.material_override=mat
+	ring.position=Vector3(0,0.35,0)
+	add_child(ring)
+	var tween:=create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(ring,"scale",Vector3(1.25,1.25,1.25),0.45)
+	tween.tween_property(mat,"albedo_color:a",0.0,0.45)
+	tween.chain().tween_callback(ring.queue_free)
