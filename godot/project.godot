@@ -15,7 +15,8 @@ window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-; 0 = SCREEN_LANDSCAPE. Portrait is intentionally disabled for gameplay.\nwindow/handheld/orientation=0
+; 0 = SCREEN_LANDSCAPE. Portrait is intentionally disabled for gameplay.
+window/handheld/orientation=0
 window/energy_saving/keep_screen_on=true
 
 [physics]
