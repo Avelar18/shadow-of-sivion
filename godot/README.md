@@ -7,7 +7,7 @@ A versão WebGL original permanece na raiz e na branch `main`. Esta branch cont�
 - Godot 4.4 com renderer Mobile e escala 3D adaptativa.
 - Kael com movimentação relativa à câmera, combo, esquiva, habilidade especial, poções, vida, energia, XP, ouro e níveis.
 - Câmera de terceira pessoa, órbita por toque/arrasto e zoom por pinça.
-- HUD mobile com joystick, ações e cooldowns, orbes de vida/energia, alvo, missão, distância e avisos temporários.
+- HUD mobile em orientação horizontal obrigatória (landscape), com layout responsivo para celulares e tablets widescreen; joystick à esquerda, combate à direita, orbes nos cantos inferiores, minimapa no alto e centro livre para ação.\n- A orientação landscape é definida no projeto Android e o HUD recalcula posições e dimensões conforme a resolução e a proporção da tela.
 - Mundo procedural inicial com estrada, ruínas, árvores e colisão de solo.
 - Oito famílias de inimigos, elites com afixos, ataques com aviso visual e Malachar com três fases.
 - NPCs, diálogos contextuais, interação e compra de poções.
