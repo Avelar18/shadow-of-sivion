@@ -229,7 +229,7 @@ func _respawn_player()->void:
 	player.hp=player.max_hp
 	player.mana=player.max_mana
 	player.velocity=Vector3.ZERO
-	player.position=Vector3(0,0.1,62)
+	player.position=last_checkpoint_position
 	player.stats_changed.emit(player.hp,player.max_hp,player.mana,player.max_mana)
 	hud.hide_death()
 	hud.show_notice("Kael retornou ao último marco.")
