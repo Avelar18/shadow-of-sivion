@@ -130,8 +130,8 @@ func _layout_landscape()->void:
 		joystick.offset_bottom=-margin
 		joystick.radius=stick_size*0.43
 	if action_container!=null:
-		var pad_width:=clampf(h*0.48,220.0,330.0)
-		var pad_height:=clampf(h*0.31,132.0,210.0)
+		var pad_width:=220.0*scale
+		var pad_height:=130.0*scale
 		action_container.offset_left=-(pad_width+margin)
 		action_container.offset_top=-(pad_height+margin)
 		action_container.offset_right=-margin
