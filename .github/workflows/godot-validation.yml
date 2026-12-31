@@ -29,6 +29,15 @@ jobs:
         run: godot --headless --editor --path godot --quit
       - name: Run automated scene and save tests
         run: godot --headless --path godot --script res://tests/smoke_test.gd
+      - name: Install Godot 4.4 export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.stable"
+          curl -L --fail --retry 3 \
+            -o /tmp/godot-4.4-export-templates.tpz \
+            https://github.com/godotengine/godot/releases/download/4.4-stable/Godot_v4.4-stable_export_templates.tpz
+          mkdir -p /tmp/godot-export-templates
+          unzip -q /tmp/godot-4.4-export-templates.tpz -d /tmp/godot-export-templates
+          cp /tmp/godot-export-templates/templates/* "$HOME/.local/share/godot/export_templates/4.4.stable/"
       - name: Export Web preview
         run: |
           mkdir -p godot/build
