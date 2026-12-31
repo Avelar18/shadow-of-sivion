@@ -1,37 +1,60 @@
-; Shadow of Sivion Godot 4 migration.
-; Existing WebGL game remains untouched at repository root.
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
 config_version=5
 
 [application]
+
 config/name="Shadow of Sivion"
 config/description="RPG de fantasia sombria. Kael contra o Eclipse. Versão 60 (Godot)."
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 
+[autoload]
+
+ControllerIcons="*res://addons/controller_icons/ControllerIcons.gd"
+DialogueManager="*res://addons/dialogue_manager/dialogue_manager.gd"
+SaveManager="*res://addons/save_system/SaveManager.gd"
+PhantomCameraManager="*res://addons/phantom_camera/scripts/managers/phantom_camera_manager.gd"
+
 [display]
+
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-; 0 = SCREEN_LANDSCAPE. Portrait is intentionally disabled for gameplay.
-window/handheld/orientation=0
-window/energy_saving/keep_screen_on=true
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/virtual_joystick/plugin.cfg", "res://addons/mobile_controls/plugin.cfg", "res://addons/controller_icons/plugin.cfg", "res://addons/dialogue_manager/plugin.cfg", "res://addons/phantom_camera/plugin.cfg", "res://addons/sky_3d/plugin.cfg", "res://addons/zylann.hterrain/plugin.cfg")
+
+[internationalization]
+
+locale/translations_pot_files=PackedStringArray("res://assets/dialogue/guardas.dialogue")
 
 [physics]
-3d/default_gravity=18.0
+
 3d/physics_engine="GodotPhysics3D"
+3d/default_gravity=18.0
 
 [rendering]
+
 renderer/rendering_method="mobile"
-renderer/rendering_method.mobile="mobile"
-renderer/rendering_method.web="gl_compatibility"
-textures/default_filters/use_nearest_mipmap_filter=false
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=1
 scaling_3d/mode="bilinear"
 scaling_3d/scale=0.85
-lights_and_shadows/positional_shadow/soft_shadow_filter_quality=2
-lights_and_shadows/positional_shadow/atlas_size=2048
 environment/defaults/default_clear_color=Color(0.035, 0.028, 0.05, 1)
+lights_and_shadows/positional_shadow/atlas_size=2048
+
+[input_devices]
+
+pointing/emulate_mouse_from_touch=false
+pointing/emulate_touch_from_mouse=true

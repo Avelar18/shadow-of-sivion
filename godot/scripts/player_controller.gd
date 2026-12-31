@@ -25,11 +25,18 @@ var kills:=0
 var weapon_damage_bonus:=0.0
 var armor_defense:=0.0
 var combo:=0
+var attack_buffer:=0.0
+var hitstop_timer:=0.0
 var player_dead:=false
 @onready var camera_pivot:Node3D=$CameraPivot
 @onready var visual:KaelVisual=$VisualRoot
 func _ready()->void:
 	hp=max_hp; mana=max_mana
+	# sombra blob barata sob o Kael (sem shadow map)
+	var blob:=MeshInstance3D.new();var bm:=CylinderMesh.new();bm.top_radius=0.55;bm.bottom_radius=0.55;bm.height=0.02;bm.radial_segments=20
+	blob.mesh=bm;blob.position=Vector3(0,0.04,0)
+	var bmat:=StandardMaterial3D.new();bmat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;bmat.albedo_color=Color(0,0,0,0.42);bmat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	blob.material_override=bmat;add_child(blob)
 	# câmera independente do corpo: girar o Kael não gira a câmera junto
 	camera_pivot.top_level=true
 	camera_pivot.global_position=global_position+Vector3(0,1.55,0)
@@ -44,7 +51,13 @@ func _bind(action:StringName,key:Key)->void:
 func set_move_input(value:Vector2)->void: input_vector=value.limit_length(1.0)
 func _physics_process(delta:float)->void:
 	if player_dead:return
-	attack_cooldown=maxf(0,attack_cooldown-delta); special_cooldown=maxf(0,special_cooldown-delta)
+	attack_cooldown=maxf(0,attack_cooldown-delta); attack_buffer=maxf(0,attack_buffer-delta)
+	if hitstop_timer>0.0:
+		hitstop_timer-=delta
+		if hitstop_timer<=0.0:Engine.time_scale=1.0
+	if attack_buffer>0.0 and attack_cooldown<=0.0:
+		attack_buffer=0.0;perform_attack()
+	special_cooldown=maxf(0,special_cooldown-delta)
 	dash_cooldown=maxf(0,dash_cooldown-delta); potion_cooldown=maxf(0,potion_cooldown-delta); invulnerable=maxf(0,invulnerable-delta)
 	var keyboard:=Input.get_vector("move_left","move_right","move_forward","move_back")
 	var input:=input_vector if input_vector.length_squared()>0.001 else keyboard
@@ -58,17 +71,33 @@ func _physics_process(delta:float)->void:
 	else:velocity.y=0
 	if direction.length_squared()>0.01:rotation.y=lerp_angle(rotation.y,atan2(direction.x,direction.z),1.0-exp(-turn_speed*delta))
 	move_and_slide()
-	camera_pivot.global_position=global_position+Vector3(0,1.55,0)
+	# câmera suave (padrão third-person, código próprio): segue sem travar no mobile
+	camera_pivot.global_position=camera_pivot.global_position.lerp(global_position+Vector3(0,1.55,0),1.0-exp(-10.0*delta))
 	if Input.is_action_just_pressed("attack"):perform_attack()
 	if Input.is_action_just_pressed("dash"):perform_dash()
 	if Input.is_action_just_pressed("special"):perform_special()
 	if Input.is_action_just_pressed("potion"):use_potion()
 	if Input.is_action_just_pressed("interact"):interact_requested.emit()
 func perform_attack()->void:
-	if attack_cooldown>0 or player_dead:return
+	if player_dead:return
+	if attack_cooldown>0:
+		attack_buffer=0.15 # buffer de input
+		return
 	attack_cooldown=0.38; combo=(combo+1)%3
 	if is_instance_valid(visual):visual.play_attack(combo)
 	_spawn_slash()
+	# soft-lock: encara o inimigo mais próximo e avança até ele
+	var nearest:Node3D=null;var nearest_d:=5.2
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy):continue
+		var dd:=global_position.distance_to(enemy.global_position)
+		if dd<nearest_d:nearest_d=dd;nearest=enemy
+	if nearest!=null:
+		var to:=nearest.global_position-global_position;to.y=0
+		rotation.y=atan2(to.x,to.z)
+		if nearest_d>2.3:
+			var step:=to.normalized()*minf(0.85,nearest_d-1.9)
+			global_position+=step
 	var hits:=0
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(enemy):continue
@@ -76,6 +105,8 @@ func perform_attack()->void:
 			var toward:Vector3=(enemy.global_position-global_position).normalized()
 			if (-global_transform.basis.z).dot(toward)>-0.15:
 				enemy.receive_damage(34.0+level*4.0+combo*7.0+weapon_damage_bonus); hits+=1
+	if hits>0:
+		Engine.time_scale=0.18;hitstop_timer=0.045 # hitstop: peso do impacto
 	action_used.emit("Golpe acertou %d alvo(s)"%hits if hits>0 else "Ataque")
 func perform_dash()->void:
 	if dash_cooldown>0 or player_dead:return
@@ -145,6 +176,24 @@ func _spawn_slash()->void:
 	tween.tween_property(mat,"albedo_color:a",0.0,0.24)
 	tween.chain().tween_callback(slash.queue_free)
 func _spawn_special_ring()->void:
+	# Kenney Particle Pack (CC0): explosão mágica do especial
+	var burst:=GPUParticles3D.new()
+	burst.amount=64;burst.lifetime=0.7;burst.one_shot=true;burst.explosiveness=0.92
+	burst.visibility_aabb=AABB(Vector3(-8,-3,-8),Vector3(16,8,16))
+	var pm:=ParticleProcessMaterial.new()
+	pm.direction=Vector3(0,1,0);pm.spread=180.0;pm.gravity=Vector3(0,-2.5,0)
+	pm.initial_velocity_min=3.5;pm.initial_velocity_max=7.5
+	pm.scale_min=0.5;pm.scale_max=1.1
+	pm.color=Color(0.72,0.55,1.0)
+	burst.process_material=pm
+	var quad:=QuadMesh.new();quad.size=Vector2(0.42,0.42)
+	var qm:=StandardMaterial3D.new();qm.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	qm.albedo_texture=load("res://addons/kenney_particle_pack/magic_02.png")
+	qm.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED
+	quad.material=qm;burst.draw_pass_1=quad
+	burst.position=Vector3(0,1.0,0);add_child(burst);burst.emitting=true
+	get_tree().create_timer(1.4).timeout.connect(burst.queue_free)
 	var ring:=MeshInstance3D.new()
 	var mesh:=TorusMesh.new()
 	mesh.inner_radius=5.6

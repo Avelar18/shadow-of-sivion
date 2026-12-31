@@ -24,13 +24,16 @@ var special_t := -1.0
 var dash_t := -1.0
 var hurt_t := -1.0
 var time := 0.0
+var rig_anim: AnimationPlayer
+var rig_clip := ""
+var rig_active := false
 
-const STEEL := Color(0.23, 0.25, 0.31)
-const STEEL_LIGHT := Color(0.32, 0.34, 0.40)
+const STEEL := Color(0.38, 0.42, 0.50)
+const STEEL_LIGHT := Color(0.52, 0.56, 0.64)
 const LEATHER := Color(0.13, 0.10, 0.09)
 const CHARCOAL := Color(0.10, 0.10, 0.12)
 const BRONZE := Color(0.62, 0.44, 0.20)
-const BURGUNDY := Color(0.185, 0.038, 0.062)
+const BURGUNDY := Color(0.34, 0.06, 0.10)
 const SKIN := Color(0.72, 0.53, 0.40)
 const HAIR := Color(0.08, 0.06, 0.05)
 const BLADE := Color(0.78, 0.82, 0.88)
@@ -86,7 +89,9 @@ func _cyl(parent: Node3D, pos: Vector3, r_top: float, r_bottom: float, height: f
 	return mi
 
 func _ready() -> void:
+	scale = Vector3.ONE * 1.14 # Kael legível em terceira pessoa
 	_build()
+	_attach_ual_rig()
 
 func _build() -> void:
 	# ---- pernas (pivô no quadril) ----
@@ -119,11 +124,11 @@ func _build() -> void:
 	cape = Node3D.new()
 	cape.position = Vector3(0, 0.66, -0.20)
 	torso.add_child(cape)
-	var strip_lengths := [0.95, 1.15, 0.85, 1.05, 0.78]
+	var strip_lengths := [0.72, 0.88, 0.66, 0.82, 0.60]
 	for i in range(5):
 		var x := lerpf(-0.30, 0.30, float(i) / 4.0)
 		var len_i: float = strip_lengths[i]
-		_box(cape, Vector3(x, -len_i * 0.5, -0.03 - absf(x) * 0.10), Vector3(0.17, len_i, 0.035), BURGUNDY, 0.0, 0.98, Vector3(0.10, x * 0.5, x * 0.22))
+		_box(cape, Vector3(x, -len_i * 0.5, -0.03 - absf(x) * 0.10), Vector3(0.15, len_i, 0.035), BURGUNDY, 0.0, 0.98, Vector3(0.10, x * 0.5, x * 0.22))
 	_box(cape, Vector3(0, -0.04, -0.02), Vector3(0.68, 0.10, 0.05), BURGUNDY, 0.0, 0.95)
 	# ---- braços ----
 	arm_l = _make_arm(-1.0)
@@ -201,6 +206,11 @@ func _make_arm(side: float) -> Node3D:
 func play_attack(combo_index: int) -> void:
 	attack_t = 0.0
 	attack_combo = combo_index
+	if rig_active and rig_anim != null:
+		rig_clip = "Sword_Attack"
+		rig_anim.stop()
+		rig_anim.speed_scale = 2.4
+		rig_anim.play("Sword_Attack", 0.08)
 
 func play_special() -> void:
 	special_t = 0.0
@@ -218,6 +228,9 @@ func _process(delta: float) -> void:
 	if parent_body != null:
 		speed = Vector2(parent_body.velocity.x, parent_body.velocity.z).length()
 	var moving := clampf(speed / 6.0, 0.0, 1.4)
+	if rig_active:
+		_rig_process(delta, speed)
+		return
 	walk_phase += delta * (2.0 + speed * 1.55)
 	var swing := sin(walk_phase) * 0.62 * moving
 	leg_l.rotation.x = swing
@@ -288,3 +301,115 @@ func _process(delta: float) -> void:
 		torso.rotation.x -= sin(ht * PI) * 0.22
 		if hurt_t >= 1.0:
 			hurt_t = -1.0
+
+# ---- Rig UAL original (Quaternius, CC0): esqueleto de 65 ossos do GLB,
+# peças procedurais do Kael acopladas via BoneAttachment3D, clips reais
+# Idle/Walk/Jog/Sword_Attack/Roll/Hit dirigindo o corpo. ----
+func _attach_ual_rig() -> void:
+	var packed := load("res://assets/ual/UAL1_Standard.glb") as PackedScene
+	if packed == null:
+		return
+	var rig := packed.instantiate()
+	rig.name = "UALRig"
+	add_child(rig)
+	var skeleton: Skeleton3D = null
+	var anim: AnimationPlayer = null
+	var stack: Array[Node] = [rig]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is Skeleton3D:
+			skeleton = n
+		if n is AnimationPlayer:
+			anim = n
+		if n is MeshInstance3D:
+			(n as MeshInstance3D).visible = false # manequim oculto: quem aparece é o Kael
+		for c in n.get_children():
+			stack.append(c)
+	if skeleton == null or anim == null:
+		rig.queue_free()
+		return
+	rig_anim = anim
+	# [peça, osso, rotação Z desejada no espaço do Kael (T-pose dos braços)]
+	var links := [
+		[torso, "pelvis", 0.0],
+		[head, "Head", 0.0],
+		[arm_l, "upperarm_r", -PI / 2.0],
+		[arm_r, "upperarm_l", PI / 2.0],
+		[fore_l, "lowerarm_r", -PI / 2.0],
+		[fore_r, "lowerarm_l", PI / 2.0],
+		[leg_l, "thigh_r", 0.0],
+		[leg_r, "thigh_l", 0.0],
+		[shin_l, "calf_r", 0.0],
+		[shin_r, "calf_l", 0.0],
+	]
+	var skel_rel := global_transform.affine_inverse() * skeleton.global_transform
+	for link in links:
+		var part: Node3D = link[0]
+		var bone_name: String = link[1]
+		var idx := skeleton.find_bone(bone_name)
+		if idx < 0 or part == null:
+			continue
+		var attach := BoneAttachment3D.new()
+		attach.bone_name = bone_name
+		skeleton.add_child(attach)
+		var attach_rel := skel_rel * skeleton.get_bone_global_rest(idx)
+		var desired_basis := Basis(Vector3(0, 0, 1), float(link[2]))
+		part.reparent(attach, false)
+		part.transform = Transform3D(attach_rel.basis.inverse() * desired_basis, Vector3.ZERO)
+	# ajustes finos de pivô
+	torso.position = Vector3(0, -0.06, 0)
+	head.position = Vector3(0, -0.04, 0)
+	# luz de contorno fria p/ o Kael ler contra a cidade escura
+	var rim := OmniLight3D.new()
+	rim.light_color = Color(0.55, 0.65, 1.0)
+	rim.light_energy = 0.55
+	rim.omni_range = 3.2
+	rim.position = Vector3(0, 1.9, -1.1)
+	add_child(rim)
+	rig_active = true
+	rig_clip = "Idle"
+	anim.speed_scale = 1.0
+	anim.play("Idle", 0.2)
+
+func _rig_process(delta: float, speed: float) -> void:
+	cape.rotation.x = 0.10 + clampf(speed / 6.0, 0.0, 1.2) * 0.35 + sin(time * 2.3) * 0.045
+	cape.rotation.z = sin(time * 1.9) * 0.04
+	var clip := "Idle"
+	var rate := 1.0
+	if attack_t >= 0.0:
+		attack_t += delta / 0.34
+		if attack_t >= 1.0:
+			attack_t = -1.0
+		return # Sword_Attack já disparado em play_attack
+	elif special_t >= 0.0:
+		special_t += delta / 0.55
+		rotation.y = clampf(special_t, 0.0, 1.0) * TAU
+		clip = "Sword_Attack"
+		rate = 1.8
+		if special_t >= 1.0:
+			special_t = -1.0
+			rotation.y = 0.0
+	elif dash_t >= 0.0:
+		dash_t += delta / 0.45
+		clip = "Roll"
+		rate = 1.6
+		if dash_t >= 1.0:
+			dash_t = -1.0
+	elif hurt_t >= 0.0:
+		hurt_t += delta / 0.35
+		clip = "Hit_Chest"
+		rate = 1.6
+		if hurt_t >= 1.0:
+			hurt_t = -1.0
+	elif speed > 3.4:
+		clip = "Jog_Fwd"
+		rate = clampf(speed / 4.6, 0.8, 1.5)
+	elif speed > 0.35:
+		clip = "Walk"
+		rate = clampf(speed / 2.2, 0.7, 1.4)
+	if clip != rig_clip:
+		rig_clip = clip
+		rig_anim.speed_scale = rate
+		rig_anim.play(clip, 0.18)
+	elif rig_anim.speed_scale != rate:
+		rig_anim.speed_scale = rate
