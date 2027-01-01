@@ -1,49 +1,45 @@
-# Shadow of Sivion — auditoria técnica inicial
+# Shadow of Sivion — auditoria técnica e plano de correção
 
 Branch: `qa/visual-gameplay-3d`
-Base: `main`
-Escopo: leitura estática do código-fonte, sem alegar execução de build ou teste em aparelho.
 
-## Diagnóstico confirmado
+## Descoberta crítica sobre a arquitetura
 
-1. **Tecnologia atual:** o projeto publicado é um jogo TypeScript + React com motor WebGL2 próprio. Não há projeto Unity/C# nesta árvore. O README documenta build Bun e GitHub Pages. A migração para Unity ainda não está materializada neste repositório.
-2. **Distribuição:** o GitHub Pages serve `assets/main.js` e `assets/main.css`, gerados a partir de `src/`. Alterações apenas em `src/` não chegam ao jogo publicado até executar `bun run build` e versionar os artefatos.
-3. **Ciclo de vida de input:** listeners de canvas e window eram instalados sem remoção no `destroy()`. Isso pode acumular handlers quando o jogo é desmontado e recriado. Corrigido nesta branch com `AbortController`, e o áudio é encerrado no teardown.
-4. **Zoom por pinça:** a divisão pela distância entre os dedos podia receber distância zero em eventos degenerados. Adicionado limite mínimo ao denominador.
-5. **Transparência WebGL:** os elementos transparentes eram desenhados na ordem de inserção. Isso pode produzir composição visual incorreta em água, feixes, efeitos e fantasmas. Adicionada ordenação back-to-front por distância da câmera.
+A auditoria inicial foi corrigida após inspecionar a árvore completa do repositório:
 
-## Pontos que precisam de validação em runtime
+- O `index.html` é o ponto de entrada servido pelo GitHub Pages.
+- Ele carrega `Build/WebGLBuild.loader.js`, `WebGLBuild.framework.js` e partes comprimidas do WASM/DATA. Essa é a build **Unity WebGL ativa**.
+- O projeto Unity editável (cenas, scripts C#, prefabs, modelos, materiais e configurações) não está versionado nesta árvore.
+- `src/` contém uma implementação anterior em React/TypeScript com motor WebGL2 próprio. `assets/main.js` e `assets/main.css` pertencem a essa implementação anterior. O `index.html` atual não os carrega.
+- `bun run build` só recompila a implementação TypeScript anterior. Não recompila a build Unity em `Build/`.
 
-- Reproduzir entrada/saída da tela, pause/resume e remontagem do componente; verificar se nenhum input antigo continua ativo.
-- Testar pinça com dedos cruzando, aproximando-se muito e cancelando o gesto.
-- Validar ordenação de água, partículas, feixes, telegraphs e efeitos sobrepostos em cenas reais.
-- Confirmar FPS, temperatura e consumo em Android de entrada, intermediário e topo.
-- Verificar recuperação de contexto WebGL após alternar de app ou bloquear/desbloquear o aparelho.
-- Fazer build limpo com Bun e conferir console, carregamento e salvamento antes de publicar.
+Consequência: não é seguro afirmar que alterações em `src/game/game.ts` ou `src/game/gl.ts` corrigem o jogo Unity publicado. As pequenas correções feitas nesses arquivos permanecem isoladas nesta branch, mas não mudam a build ativa.
 
-## Melhorias propostas
+## Correções feitas nesta branch
 
-### Gráfico
-- Melhorar leitura de materiais por região: metal, couro, tecido, pedra, madeira e superfícies úmidas com resposta de luz coerente.
-- Refinar sombras e reduzir acne/peter-panning; manter qualidade adaptativa e orçamento térmico mobile.
-- Melhorar céu, iluminação ambiente, contraste e distância de visão sem aplicar granulado nem névoa lavada.
-- Adicionar LOD e instancing/batching para vegetação e props repetidos, reduzindo draw calls.
-- Melhorar água e efeitos transparentes com ordenação, limites de partículas e controle de overdraw.
+1. Em `src/game/game.ts`: listeners de input agora podem ser removidos pelo `AbortController` no `destroy()`; o áudio é encerrado no teardown; distância de pinça protegida contra zero.
+2. Em `src/game/gl.ts`: objetos transparentes da implementação antiga passam a ser ordenados do mais distante para o mais próximo antes da composição.
+3. README reescrito para documentar corretamente o ponto de entrada Unity, a implementação web anterior e os limites de build.
 
-### Jogabilidade
-- Validar hitboxes e alcance real dos três golpes, esquiva, telegraphs e cancelamento de animação.
-- Ajustar lock-on/alvo, resposta de câmera, aceleração do joystick e assistência de mira para toque.
-- Testar colisões de jogador, inimigos, cenário e câmera nas bordas e em passagens estreitas.
-- Revisar IA de inimigos/guardas, navegação e estados para evitar travamentos e perseguição impossível.
-- Criar testes automatizados para fórmulas de dano, cooldowns, loot, save e progressão.
+Essas mudanças de código em `src/` são para a implementação antiga, não para a Unity WebGL ativa.
 
-### Modelos 3D
-- Os personagens e criaturas são montados proceduralmente por peças geométricas no código. Isso dá controle e baixo custo, mas limita silhueta, anatomia, deformação e riqueza de superfícies.
-- Evoluir primeiro Kael: malha de corpo mais orgânica, proporções consistentes, mãos/rosto/armadura/capa com volumes separados e materiais dedicados.
-- Adotar rig esquelético com animações de locomoção, combate, esquiva, dano e idle; preservar hitboxes alinhadas ao rig.
-- Preparar pipeline para modelos glTF/GLB originais, com LODs, texturas PBR e fallback procedural mobile.
-- Não reutilizar modelos, texturas ou áudio extraídos de jogos comerciais.
+## O que falta para corrigir gráfico, gameplay e 3D da Unity
 
-## Estado desta branch
+É necessário receber/versionar o projeto Unity editável, no mínimo:
+- `Assets/` com cenas, scripts C#, prefabs, modelos, materiais, animações e texturas;
+- `Packages/manifest.json` e, se necessário, `Packages/packages-lock.json`;
+- `ProjectSettings/`.
 
-Foram aplicadas correções pequenas e localizadas em `src/game/game.ts` e `src/game/gl.ts`. Ainda não foi executado `bun run build`, nem teste visual em navegador/aparelho; portanto, esta branch não deve ser considerada pronta para merge ou publicação até essas verificações e a atualização de `assets/`.
+Com esses arquivos será possível localizar e corrigir bugs reais, ajustar física/colisões, IA, controles, câmera, rig/animações, iluminação, materiais PBR, LOD e otimização mobile, e gerar uma nova build WebGL.
+
+## Plano de validação da build
+
+- Confirmar que todas as partes `.partN` listadas em `index.html` existem e são baixadas sem erro.
+- Testar inicialização e carregamento em Android Chrome e desktop.
+- Verificar orientação horizontal, safe areas, controles de toque e redimensionamento.
+- Medir FPS, memória e temperatura em aparelhos de entrada/intermediários.
+- Testar pausa, retorno após trocar de aplicativo, perda/restauração de contexto WebGL e salvamento.
+- Só substituir `Build/` depois de uma exportação Unity limpa e testes de regressão.
+
+## Regra de segurança
+
+Não editar WASM/DATA manualmente nem substituir a build Unity por `assets/main.js`. Não declarar correções de gameplay ou 3D concluídas sem acesso aos arquivos fonte Unity e sem executar a build.
