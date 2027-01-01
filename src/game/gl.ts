@@ -1012,7 +1012,18 @@ export class Renderer {
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
       gl.useProgram(this.prog.p);
-      for (const item of opts.transparent) drawMesh(item);
+      // Transparência precisa ser composta do fundo para a frente.
+      // Mantém o array original intacto, pois ele é reutilizado pelo jogo.
+      const transparentBackToFront = [...opts.transparent].sort((a, b) => {
+        const ax = a.model[12] - opts.camPos[0];
+        const ay = a.model[13] - opts.camPos[1];
+        const az = a.model[14] - opts.camPos[2];
+        const bx = b.model[12] - opts.camPos[0];
+        const by = b.model[13] - opts.camPos[1];
+        const bz = b.model[14] - opts.camPos[2];
+        return (bx * bx + by * by + bz * bz) - (ax * ax + ay * ay + az * az);
+      });
+      for (const item of transparentBackToFront) drawMesh(item);
       gl.depthMask(true);
       gl.disable(gl.BLEND);
     }
