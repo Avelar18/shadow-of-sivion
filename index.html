@@ -1,15 +1,72 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="color-scheme" content="dark" />
-    <link rel="icon" href="data:," />
-    <title>Shadow of Sivion — Versão 58</title>
-    <link rel="stylesheet" href="./assets/main.css" />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes">
+    <title>Shadow of Sivion — Unity</title>
+    <style>
+      html, body { margin:0; padding:0; width:100%; height:100%; background:#0b0b10; overflow:hidden; }
+      #unity-canvas { width:100%; height:100%; display:block; background:#1F1F20; }
+      #status { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+        color:#e8e0cc; font-family:system-ui,sans-serif; font-size:18px; text-align:center;
+        padding:24px; pointer-events:none; text-shadow:0 1px 4px #000; }
+    </style>
   </head>
   <body>
-    <div data-generated-space-root=""></div>
-    <script type="module" src="./assets/main.js"></script>
+    <canvas id="unity-canvas" width="1280" height="720" tabindex="-1"></canvas>
+    <div id="status">Carregando Shadow of Sivion (Unity)…</div>
+    <script src="Build/WebGLBuild.loader.js"></script>
+    <script>
+      // A build binária (wasm/data) vai no repositório como gzip+base64 em texto;
+      // aqui decodificamos no navegador e entregamos blob URLs ao loader da Unity.
+      var statusEl = document.querySelector("#status");
+      function setStatus(msg) { if (statusEl) statusEl.textContent = msg; }
+
+      async function decodeGzipB64(urls, type) {
+        var texts = await Promise.all(urls.map(async function (url) {
+          var res = await fetch(url);
+          if (!res.ok) throw new Error("Falha ao baixar " + url + " (HTTP " + res.status + ")");
+          return res.text();
+        }));
+        var b64 = texts.join("").replace(/\s+/g, "");
+        var bin = atob(b64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+        var buf = await new Response(stream).arrayBuffer();
+        return URL.createObjectURL(new Blob([buf], { type: type }));
+      }
+
+      (async function () {
+        try {
+          setStatus("Baixando o jogo…");
+          var wasmParts = [1,2,3,4,5].map(function (i) { return "Build/WebGLBuild.wasm.gz.b64.part" + i; });
+          var dataParts = [1,2].map(function (i) { return "Build/WebGLBuild.data.gz.b64.part" + i; });
+          var urls = await Promise.all([
+            decodeGzipB64(wasmParts, "application/wasm"),
+            decodeGzipB64(dataParts, "application/octet-stream")
+          ]);
+          setStatus("Iniciando o motor Unity…");
+          var instance = await createUnityInstance(document.querySelector("#unity-canvas"), {
+            arguments: [],
+            dataUrl: urls[1],
+            frameworkUrl: "Build/WebGLBuild.framework.js",
+            codeUrl: urls[0],
+            streamingAssetsUrl: "StreamingAssets",
+            companyName: "Luiz Avelar",
+            productName: "Shadow of Sivion",
+            productVersion: "1.0-unity",
+            cacheControl: function () { return "no-store"; }
+          }, function (progress) {
+            setStatus("Carregando… " + Math.round(progress * 100) + "%");
+          });
+          if (statusEl) statusEl.remove();
+          window.unityInstance = instance;
+        } catch (err) {
+          console.error(err);
+          setStatus("Erro ao carregar: " + (err && err.message ? err.message : err));
+        }
+      })();
+    </script>
   </body>
 </html>
