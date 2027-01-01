@@ -180,6 +180,7 @@ export class Game {
   private beamMesh: Mesh;
   private chestMeshes: Mesh[];
   private errorShown = false;
+  private readonly inputAbort = new AbortController();
 
   constructor(canvas: HTMLCanvasElement, floaterLayer: HTMLDivElement, cb: Callbacks) {
     this.canvas = canvas;
@@ -221,7 +222,14 @@ export class Game {
     };
     this.raf = requestAnimationFrame(loop);
   }
-  destroy() { cancelAnimationFrame(this.raf); }
+  destroy() {
+    cancelAnimationFrame(this.raf);
+    this.inputAbort.abort();
+    if (this.audio) {
+      void this.audio.close().catch(() => undefined);
+      this.audio = null;
+    }
+  }
 
   private buildChest(): Mesh[] {
     const parts: Mesh[] = [];
@@ -432,7 +440,7 @@ export class Game {
         if (a && b) pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
       }
       this.ensureAudio();
-    });
+    }, { signal: this.inputAbort.signal });
     el.addEventListener("pointermove", (e) => {
       const prev = pointers.get(e.pointerId);
       if (!prev) return;
@@ -442,7 +450,7 @@ export class Game {
         const [a, b] = [...pointers.values()];
         if (a && b) {
           const d = Math.hypot(a.x - b.x, a.y - b.y);
-          if (pinchDist > 0) this.camDist = clamp(this.camDist * (pinchDist / d), 4.2, 11.5);
+          if (pinchDist > 0) this.camDist = clamp(this.camDist * (pinchDist / Math.max(d, 1)), 4.2, 11.5);
           pinchDist = d;
         }
         return;
@@ -451,14 +459,14 @@ export class Game {
       this.camYaw -= dx * 0.0052;
       this.camPitch = clamp(this.camPitch + dy * 0.0042, -0.08, 1.05);
       this.lastDragT = this.time;
-    });
+    }, { signal: this.inputAbort.signal });
     const up = (e: PointerEvent) => { pointers.delete(e.pointerId); pinchDist = 0; };
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
+    el.addEventListener("pointerup", up, { signal: this.inputAbort.signal });
+    el.addEventListener("pointercancel", up, { signal: this.inputAbort.signal });
     el.addEventListener("wheel", (e) => {
       e.preventDefault();
       this.camDist = clamp(this.camDist + Math.sign(e.deltaY) * 0.7, 4.2, 11.5);
-    }, { passive: false });
+    }, { passive: false, signal: this.inputAbort.signal });
     window.addEventListener("keydown", (e) => {
       const k = e.key.toLowerCase();
       this.keys.add(k);
@@ -468,8 +476,8 @@ export class Game {
       if (k === "l" || k === "q") this.special();
       if (k === "r") this.usePotion();
       if (k === "e") this.interact();
-    });
-    window.addEventListener("keyup", (e) => this.keys.delete(e.key.toLowerCase()));
+    }, { signal: this.inputAbort.signal });
+    window.addEventListener("keyup", (e) => this.keys.delete(e.key.toLowerCase()), { signal: this.inputAbort.signal });
   }
   setJoystick(x: number, y: number) { this.moveX = x; this.moveY = y; }
   centerCamera() { this.camYaw = this.pry + Math.PI; this.camPitch = 0.34; }
