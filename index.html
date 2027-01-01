@@ -15,7 +15,7 @@
   <body>
     <canvas id="unity-canvas" width="1280" height="720" tabindex="-1"></canvas>
     <div id="status">Carregando Shadow of Sivion (Unity)…</div>
-    <script src="Build/WebGLBuild.loader.js"></script>
+    <script src="Build/WebGLBuild.loader.js?v=2"></script>
     <script>
       // A build binária (wasm/data) vai no repositório como gzip+base64 em texto;
       // aqui decodificamos no navegador e entregamos blob URLs ao loader da Unity.
@@ -40,8 +40,8 @@
       (async function () {
         try {
           setStatus("Baixando o jogo…");
-          var wasmParts = [1,2,3,4,5].map(function (i) { return "Build/WebGLBuild.wasm.gz.b64.part" + i; });
-          var dataParts = [1,2].map(function (i) { return "Build/WebGLBuild.data.gz.b64.part" + i; });
+          var wasmParts = [1,2,3,4,5].map(function (i) { return "Build/WebGLBuild.wasm.gz.b64.part" + i + "?v=2"; });
+          var dataParts = [1,2].map(function (i) { return "Build/WebGLBuild.data.gz.b64.part" + i + "?v=2"; });
           var urls = await Promise.all([
             decodeGzipB64(wasmParts, "application/wasm"),
             decodeGzipB64(dataParts, "application/octet-stream")
@@ -50,12 +50,12 @@
           var instance = await createUnityInstance(document.querySelector("#unity-canvas"), {
             arguments: [],
             dataUrl: urls[1],
-            frameworkUrl: "Build/WebGLBuild.framework.js",
+            frameworkUrl: "Build/WebGLBuild.framework.js?v=2",
             codeUrl: urls[0],
             streamingAssetsUrl: "StreamingAssets",
             companyName: "Luiz Avelar",
             productName: "Shadow of Sivion",
-            productVersion: "1.0-unity",
+            productVersion: "1.0-unity-v2",
             cacheControl: function () { return "no-store"; }
           }, function (progress) {
             setStatus("Carregando… " + Math.round(progress * 100) + "%");
