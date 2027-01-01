@@ -1,93 +1,40 @@
 # Shadow of Sivion
 
-RPG hack-and-slash de fantasia sombria em **terceira pessoa** (câmera atrás do
-ombro), direto no navegador — WebGL2, sem instalar nada, otimizado para celular.
+RPG de fantasia sombria em terceira pessoa. A página publicada atualmente carrega uma build **Unity WebGL**.
 
-Kael, o cavaleiro exilado, atravessa o reino de Valdris apodrecido pelo eclipse
-atrás do **Coração de Cinzas** — para salvar a irmã e, talvez, o próprio sol.
-Cidade espaçada com ruas/calçadas e lojas (mercador, ferreiro, alquimista,
-taberna), guardas que saem para ajudar na borda da cidade e voltam à base,
-8 tipos de monstros em pontos estratégicos + elites com afixos, loot com
-raridades e comparação ▲▼, baús, missões em cadeia e o chefe **Malachar** na
-arena do eclipse, com escolha final: libertar o sol ou tomar o trono do eclipse.
+## Jogar
 
-Repositório público para colaboração (inclusive com ChatGPT): leia a seção
-**"Para quem for mexer no código"** antes de alterar qualquer coisa.
+GitHub Pages: https://avelar18.github.io/shadow-of-sivion/
 
-## Jogar online
+O arquivo `index.html` inicializa a build Unity localizada em `Build/`:
+- `WebGLBuild.loader.js`
+- `WebGLBuild.framework.js`
+- `WebGLBuild.wasm.gz.b64.part*`
+- `WebGLBuild.data.gz.b64.part*`
 
-GitHub Pages: **https://avelar18.github.io/shadow-of-sivion/**
-(se ainda não abrir: *Settings → Pages → Deploy from a branch → `main` / `(root)`*).
+Os arquivos grandes de WASM e DATA são armazenados em partes Base64 comprimidas com gzip e remontados pelo navegador. É necessário um navegador moderno com WebGL 2, WebAssembly, `DecompressionStream` e suporte a gzip.
 
-O progresso salva sozinho no navegador (`localStorage`); **Continuar** retoma
-no mesmo aparelho/navegador.
+## Estado real do repositório
 
-## Rodar localmente
+**Importante:** o projeto Unity editável (cenas, scripts C#, prefabs, materiais, modelos e configurações) não está presente nesta árvore. Só está versionada a build WebGL exportada. Portanto, não é possível alterar com segurança os modelos 3D, animações, física, IA ou gameplay internos da Unity apenas editando os arquivos da build.
 
-Pré-requisito: [Bun](https://bun.sh) — ou qualquer servidor estático.
+Também existe uma implementação anterior em `src/` (React + TypeScript + motor WebGL2 próprio), junto com `assets/main.js` e `assets/main.css`. Ela não é carregada pelo `index.html` atual. O comando `bun run build` recompila essa implementação anterior e **não** recompila a build Unity que o site publica.
 
-```bash
-bunx serve .          # só jogar: arquivos compilados já estão em assets/
-# ou, para compilar do fonte:
-bun install
-bun run build         # gera assets/main.js + assets/main.css a partir de src/
-bunx serve .
-```
+Não confundir:
+- `Build/`: build Unity atualmente carregada pelo site.
+- `src/` e `assets/`: implementação web anterior, não ligada ao ponto de entrada atual.
+- `docs/`: auditorias e plano de trabalho.
 
-`python3 -m http.server` na raiz também serve. Não abra via `file://`.
+## Para continuar o desenvolvimento Unity
 
-## Controles
+É necessário adicionar ao repositório o projeto Unity editável (ou fornecer um ZIP/exportação do projeto), incluindo pelo menos `Assets/`, `Packages/manifest.json` e `ProjectSettings/`. A partir daí será possível corrigir scripts, cenas, rig, animações, colisões, materiais, iluminação e gerar uma nova build WebGL.
 
-- **Toque:** joystick esquerdo move · arrastar gira a câmera orbital · pinça
-  aproxima · botões medalhão **ATACAR** (combo 3 golpes, pode segurar),
-  **ESPECIAL** (Giro do Eclipse, 40 mana), **ESQUIVA** (dash intocável),
-  **POÇÃO** · botão de conversa perto de NPC/baú/portão.
-- **Teclado:** `WASD`/setas mover · mouse arrastando = câmera · `J` atacar ·
-  `K` esquiva · `Q` especial · `R` poção · `E` interagir.
+Não editar manualmente os binários WASM/DATA esperando alterar o jogo. Não substituir `Build/` por uma build feita a partir de `src/`.
 
-## Estrutura do código
+## Cuidados para publicação
 
-```
-index.html        página servida pelo GitHub Pages (carrega assets/)
-assets/           jogo COMPILADO (main.js + main.css) — regenerar com bun run build
-src/
-  main.tsx        entrada React
-  App.tsx         HUD (orbes vida/mana, minimapa + cartão mob/item, missão),
-                  diálogos/lojas, inventário, pausa, tela de título
-  api.ts          save em localStorage (getSave/saveGame/resetSave)
-  theme.css       visual da interface (CSS próprio, sem framework)
-  game/
-    game.ts       REGRAS: combate/combo, câmera 3ª pessoa, missões, loot,
-                  NPCs/guardas, elites, chefe, save, animações procedurais
-    world.ts      MUNDO: cidade, estrada, floresta, arena; colisões e props
-    models.ts     MODELOS 3D procedurais (Kael, monstros, prédios, árvores)
-    gl.ts         MOTOR WebGL2 próprio: sombras suaves, névoa volumétrica,
-                  partículas, reflexo, rim light, qualidade adaptativa
-package.json      dependências: react, react-dom, @tanstack/react-query
-```
-
-Sem servidor, sem chaves de API, sem rastreadores. Textos do jogo em pt-BR.
-
-## Para quem for mexer no código (humanos e IAs)
-
-Regras do dono do jogo — **não quebrar**:
-
-1. **Terceira pessoa sempre**: câmera atrás do ombro, orbital livre ao
-   arrastar, nunca travar a visão nem voltar para isométrico.
-2. **Centro da tela livre**: nada de avisos/dicas no meio. Informações de
-   mob/item ficam no cartão resumido ao lado do minimapa; avisos são
-   pequenos na borda esquerda e somem em 3–4 segundos.
-3. **Sem granulado/ofuscamento**: nada de film grain, ruído ou névoa lavada
-   sobre a imagem. Gráfico bonito e limpo, otimizado para celular Android.
-4. **Visão clara do personagem**: o que ficar entre a câmera e o Kael deve
-   clarear/sumir; árvores grandes e espaçadas, cidade ampla (nada apertado).
-5. **HUD só nos orbes** de vida (esquerda) e mana (direita) + minimapa;
-   sem barra de HUD no topo. Botões de combate estilo medalhão pedra/ouro.
-6. **Guardas** ajudam se o jogador for atacado na borda da cidade e voltam
-   à base quando ele se afasta. **Mobs poucos e em lugares estratégicos**,
-   nunca enxame junto.
-7. **Save compatível**: não quebrar o formato salvo em `localStorage`
-   (chave `shadow-of-sivion-save`); migrar se mudar.
-8. Depois de mexer em `src/`, rode `bun run build` e commite também
-   `assets/` atualizado — é o que o GitHub Pages serve.
-9. Não copie assets de jogos comerciais (ex.: Diablo); arte original apenas.
+1. Preservar os nomes dos arquivos e todas as partes `.partN` referenciadas em `index.html`.
+2. Atualizar os parâmetros de cache/versionamento (`?v=`) quando publicar uma build nova.
+3. Testar carregamento, controles por toque, orientação horizontal, pausa/retorno ao app e desempenho em Android.
+4. Não publicar até validar uma build limpa em navegador real.
+5. Usar somente modelos, texturas e áudio originais ou devidamente licenciados.
